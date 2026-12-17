@@ -11,7 +11,9 @@ import { chargerRefs } from '@/lib/ref';
 import { MENUS } from '@/lib/menus';
 import { FormAction } from '@/components/FormAction';
 import { COMMUNES } from '@/lib/entites';
-import { creerUtilisateur, enregistrerEglise, modifierUtilisateur, reinitialiserMotDePasse } from '../actions';
+import { creerRole, creerUtilisateur, enregistrerDroits, enregistrerEglise, modifierRole, modifierUtilisateur, reinitialiserMotDePasse, supprimerRole } from '../actions';
+import { MatriceDroits } from '@/components/MatriceDroits';
+import { DeleteButton } from '@/components/DeleteButton';
 
 type Compte = { id: string; nom: string; email: string | null; role_code: string; fonction: string | null; berger_id: string | null; gc_id: string | null; departement_id: string | null; actif: boolean };
 
@@ -72,18 +74,43 @@ export default async function Admin({ params, searchParams }: { params: Promise<
 
   if (sous === 'roles') {
     const menus = MENUS.filter(m => m.id !== 'accueil');
-    const acces = (r: string, m: string) => rm?.find(x => x.role_code === r && x.menu === m)?.acces;
+    const ro = s.droits.admin !== 'w';
+    const { data: profils } = await supabase.from('profil').select('role_code');
+    const nb = (c: string) => (profils ?? []).filter(p => p.role_code === c).length;
+    const initial: Record<string, Record<string, 'r' | 'w'>> = {};
+    for (const x of rm ?? []) if (x.menu !== 'accueil') (initial[x.role_code] ??= {})[x.menu] = x.acces as 'r' | 'w';
+    const role = sp.role ? roles?.find(r => r.code === sp.role) : undefined;
+    const ORIGINE = ['admin', 'pasteur', 'secretariat', 'conseil', 'berger', 'adnh', 'resp_gc', 'resp_dep', 'tresorier', 'formateur', 'intercession', 'moniteur', 'membre'];
     return (
       <>
         <PageHead id="admin" sous={sous} />
-        <Panel titre="Rôles"><div className="tw"><table><thead><tr><th>Rôle</th><th>Accès</th></tr></thead>
-          <tbody>{(roles ?? []).map(r => <tr key={r.code}><td><b>{r.libelle}</b></td><td className="muted">{r.description}</td></tr>)}</tbody></table></div></Panel>
-        <Panel titre="Accès par menu" droite={<span className="muted"><span className="dot w" /> modification &nbsp; <span className="dot r" /> lecture</span>}>
-          <div className="tw"><table className="matrix"><thead><tr><th>Menu</th>{(roles ?? []).map(r => <th key={r.code}>{r.libelle}</th>)}</tr></thead>
-            <tbody>{menus.map(m => <tr key={m.id}><td>{m.t}</td>{(roles ?? []).map(r => { const a = acces(r.code, m.id); return <td key={r.code}>{a && <span className={`dot ${a}`} title={a === 'w' ? 'Modification' : 'Lecture'} />}</td>; })}</tr>)}</tbody>
-          </table></div>
+        <Panel titre={`Rôles (${roles?.length ?? 0})`}><div className="tw"><table><thead><tr><th>Rôle</th><th>Description</th><th>Comptes</th></tr></thead>
+          <tbody>{(roles ?? []).map(r => <tr key={r.code}><td>{ro ? <b>{r.libelle}</b> : <LienFiche href={`/admin/roles?role=${r.code}`}>{r.libelle}</LienFiche>}</td><td className="muted">{r.description || '—'}</td><td className="mono">{nb(r.code)}</td></tr>)}</tbody></table></div></Panel>
+        {!ro && (
+          <Panel titre="Créer un rôle">
+            <div className="body">
+              <FormAction action={creerRole} className="form" bouton="Créer le rôle">
+                <Champ k="libelle" label="Nom du rôle" req />
+                <Champ k="description" label="Description (ce que fait ce rôle)" />
+              </FormAction>
+              <p className="muted" style={{ fontSize: 12.5, margin: '8px 0 0' }}>Un nouveau rôle n&apos;a accès qu&apos;à l&apos;Accueil : donnez-lui ses menus dans le tableau ci-dessous.</p>
+            </div>
+          </Panel>
+        )}
+        <Panel titre="Accès par menu" droite={<span className="muted"><span className="dot w" /> modification &nbsp; <span className="dot r" /> lecture &nbsp; <span className="dot vide" /> aucun</span>}>
+          {!ro && <p className="muted" style={{ fontSize: 13, margin: '0 14px 6px' }}>Cliquez sur une case pour passer de « aucun » à « lecture », puis à « modification ». Enregistrez à la fin. Le rôle Administrateur garde tous les droits.</p>}
+          <MatriceDroits roles={(roles ?? []).map(r => ({ code: r.code, libelle: r.libelle }))} menus={menus.map(m => ({ id: m.id, t: m.t }))} initial={initial} ro={ro} enregistrer={enregistrerDroits} />
         </Panel>
         <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Ces droits sont appliqués par la base de données. Les bergers ne voient que leurs propres brebis quand leur compte est relié à leur fiche. Tous les rôles ont accès à l&apos;Accueil.</p>
+        {role && !ro && (
+          <Modal titre={`Rôle : ${role.libelle}`} retour="/admin/roles" pied={<>{ORIGINE.includes(role.code) || nb(role.code) ? <span className="muted" style={{ fontSize: 12.5 }}>{ORIGINE.includes(role.code) ? 'Rôle d\'origine : il ne peut pas être supprimé.' : `${nb(role.code)} compte(s) ont ce rôle : changez-leur de rôle pour pouvoir le supprimer.`}</span> : <DeleteButton action={supprimerRole.bind(null, role.code)} label="Supprimer le rôle" />}<Link className="btn" href="/admin/roles" scroll={false}>Fermer</Link></>}>
+            <FormAction action={modifierRole} className="form" bouton="Enregistrer">
+              <input type="hidden" name="code" value={role.code} />
+              <Champ k="libelle" label="Nom du rôle" req v={role.libelle} full />
+              <Champ k="description" label="Description" type="textarea" v={role.description} full />
+            </FormAction>
+          </Modal>
+        )}
       </>
     );
   }

@@ -73,6 +73,22 @@ try {
   const mdpBerger = (await page.locator('.secret').textContent({ timeout: 10000 }))?.trim();
   assert.ok(mdpBerger && mdpBerger.length >= 12, 'mot de passe provisoire affiché');
 
+  etape("rôles et accès : création du rôle « Chorale E2E », un droit donné, puis suppression");
+  await page.goto(BASE + '/admin/roles');
+  await page.fill('#f-libelle', 'Chorale E2E');
+  await Promise.all([page.waitForURL(BASE + '/admin/roles'), page.getByRole('button', { name: 'Créer le rôle' }).click()]);
+  await page.getByRole('button', { name: 'Chorale E2E, Programmation : Aucun accès' }).click();
+  await page.getByRole('button', { name: 'Chorale E2E, Programmation : Lecture' }).waitFor();
+  await page.getByRole('button', { name: 'Enregistrer les droits' }).click();
+  await page.getByText('Droits enregistrés.').waitFor({ timeout: 10000 });
+  const { data: droitChorale } = await admin.from('role_menu').select('menu, acces').eq('role_code', 'chorale_e2e');
+  assert.deepEqual(droitChorale?.sort((a, b) => a.menu.localeCompare(b.menu)), [{ menu: 'accueil', acces: 'r' }, { menu: 'agenda', acces: 'r' }]);
+  await page.goto(BASE + '/admin/roles?role=chorale_e2e');
+  await page.getByRole('button', { name: 'Supprimer le rôle' }).click();
+  await Promise.all([page.waitForURL(BASE + '/admin/roles'), page.getByRole('button', { name: 'Confirmer la suppression' }).click()]);
+  const { count: resteChorale } = await admin.from('role').select('code', { count: 'exact', head: true }).eq('code', 'chorale_e2e');
+  assert.equal(resteChorale, 0, 'le rôle a été supprimé');
+
   etape("lot 2 : saisie d'un comptage au jour de culte");
   await page.goto(BASE + '/culte/comptage?fiche=nouveau');
   await page.fill('#f-hommes', '301'); await page.fill('#f-femmes', '402'); await page.fill('#f-enfants', '103');

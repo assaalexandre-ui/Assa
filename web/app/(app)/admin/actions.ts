@@ -87,3 +87,48 @@ export async function enregistrerEglise(_: Resultat, f: FormData): Promise<Resul
   revalidatePath('/', 'layout');
   return { ok: true };
 }
+
+/** Nouveau rôle : le code est tiré du nom (« Chorale et musique » → chorale_et_musique). Accès à l'Accueil seulement. */
+export async function creerRole(_: Resultat, f: FormData): Promise<Resultat> {
+  const libelle = txt(f, 'libelle');
+  if (!libelle) return { erreur: 'Champ obligatoire : Nom du rôle.' };
+  const code = libelle.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+  if (!code) return { erreur: 'Le nom du rôle doit contenir au moins une lettre.' };
+  const supabase = await createClient();
+  const { error } = await supabase.from('role').insert({ code, libelle, description: txt(f, 'description'), ordre: 200 });
+  if (error) return { erreur: error.code === '23505' ? 'Un rôle porte déjà ce nom.' : messageErreur(error) };
+  const { error: e2 } = await supabase.from('role_menu').insert({ role_code: code, menu: 'accueil', acces: 'r' });
+  if (e2) return { erreur: messageErreur(e2) };
+  revalidatePath('/', 'layout');
+  redirect('/admin/roles');
+}
+
+export async function modifierRole(_: Resultat, f: FormData): Promise<Resultat> {
+  const libelle = txt(f, 'libelle');
+  if (!libelle) return { erreur: 'Champ obligatoire : Nom du rôle.' };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('role').update({ libelle, description: txt(f, 'description') }).eq('code', String(f.get('code'))).select('code');
+  if (error) return { erreur: messageErreur(error) };
+  if (!data?.length) return { erreur: "Vous n'avez pas le droit de modifier ce rôle." };
+  revalidatePath('/', 'layout');
+  redirect('/admin/roles');
+}
+
+export async function supprimerRole(code: string): Promise<Resultat> {
+  const supabase = await createClient();
+  const { count } = await supabase.from('profil').select('id', { count: 'exact', head: true }).eq('role_code', code);
+  if (count) return { erreur: `${count} compte(s) ont encore ce rôle : changez-leur de rôle avant de le supprimer.` };
+  const { error } = await supabase.from('role').delete().eq('code', code);
+  if (error) return { erreur: messageErreur(error) };
+  revalidatePath('/', 'layout');
+  redirect('/admin/roles');
+}
+
+/** Droits de tous les rôles, en une fois : { role: { menu: 'r' | 'w' } }. La base vérifie que l'appelant est administrateur. */
+export async function enregistrerDroits(droits: Record<string, Record<string, 'r' | 'w'>>): Promise<Resultat> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('enregistrer_droits', { p_droits: droits });
+  if (error) return { erreur: messageErreur(error) };
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}

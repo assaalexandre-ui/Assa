@@ -130,6 +130,7 @@ Détail complet : `docs/cahier-de-conception.md`.
 - La vue `annuaire` n'expose que des noms (jamais de contact) à tout compte actif.
 - La clé secrète Supabase ne sert qu'à créer les comptes, côté serveur, après vérification que l'appelant est administrateur.
 - Règle des quatre yeux (`controle_quatre_yeux`, migration du 17 déc.) : auteur forcé à la personne connectée, opérations validées figées (pas de modification ni de suppression, sauf dépense Validée → Payée).
+- Rôles et accès modifiables par l'administration (migration du 17 déc. `roles_modifiables`) : tableau cliquable (`web/components/MatriceDroits.tsx`, enregistrement par `enregistrer_droits(jsonb)`), création de rôles. La base refuse de toucher aux droits du rôle Administrateur et de supprimer les 13 rôles d'origine ; un rôle encore attribué ne se supprime pas.
 - Toute nouvelle table doit avoir la RLS activée et un test dans `tests/db/`.
 
 ### Version artefact (`app/index.html`)

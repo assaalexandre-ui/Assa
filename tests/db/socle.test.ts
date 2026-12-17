@@ -52,6 +52,28 @@ describe('socle : profils, rôles et droits', () => {
     expect(n(await db.as(u.pasteur, 'select count(*) from gc'))).toBe(12);
   }));
 
+  it("enregistrer_droits remplace les droits d'un rôle, réservé à l'admin", () => tx(async db => {
+    const u = await fixtures(db);
+    const droits = JSON.stringify({ membre: { fideles: 'r', priere: 'w', accueil: 'w', bidon: 'x' }, admin: {} });
+    await expect(db.as(u.pasteur, 'select enregistrer_droits($1)', [droits])).rejects.toThrow(/droit/);
+    await db.as(u.admin, 'select enregistrer_droits($1)', [droits]);
+    const r = await db.q(`select menu, acces from role_menu where role_code = 'membre' order by menu`);
+    expect(r.rows).toEqual([{ menu: 'accueil', acces: 'r' }, { menu: 'fideles', acces: 'r' }, { menu: 'priere', acces: 'w' }]);
+    expect(n(await db.q(`select count(*) from role_menu where role_code = 'admin' and acces = 'w'`))).toBeGreaterThan(20);
+  }));
+
+  it("le rôle Administrateur garde ses droits, les rôles d'origine restent", () => tx(async db => {
+    const u = await fixtures(db);
+    await expect(db.as(u.admin, `delete from role_menu where role_code = 'admin' and menu = 'admin'`)).rejects.toThrow(/Administrateur/);
+    await expect(db.as(u.admin, `update role_menu set acces = 'r' where role_code = 'admin' and menu = 'fideles'`)).rejects.toThrow(/Administrateur/);
+    await expect(db.as(u.admin, `delete from role where code = 'berger'`)).rejects.toThrow(/origine/);
+    await db.as(u.admin, `insert into role (code, libelle) values ('chorale', 'Chorale')`);
+    await db.as(u.admin, `insert into role_menu (role_code, menu, acces) values ('chorale', 'agenda', 'r')`);
+    await db.as(u.admin, `update role set libelle = 'Chorale et musique' where code = 'chorale'`);
+    const d = await db.as(u.admin, `delete from role where code = 'chorale'`);
+    expect(d.rowCount).toBe(1);
+  }));
+
   it("les données de référence sont en place", () => tx(async db => {
     expect(n(await db.q('select count(*) from role'))).toBe(13);
     expect(n(await db.q('select count(*) from classe'))).toBe(4);

@@ -23,6 +23,17 @@ describe('lot 6 : dîmes et offrandes', () => {
     await db.as(m.u.admin, `update don set statut = 'Validé' where id = $1`, [d]);
     await expect(db.as(m.u.tresorier, `insert into don (date, fonds_id, montant, statut) values ('2026-11-15', $1, 5000, 'Validé')`, [f])).rejects.toThrow(/d'abord saisi/);
   }));
+  it('on ne se fait pas passer pour un autre ; un encaissement validé ne se modifie ni ne se supprime', () => tx(async db => {
+    const m = await monde(db);
+    const f = await fonds(db);
+    const d = (await db.as(m.u.tresorier, `insert into don (date, fonds_id, montant, cree_par) values ('2026-11-15', $1, 5000, $2) returning id`, [f, m.u.admin])).rows[0].id;
+    expect((await db.q('select cree_par from don where id = $1', [d])).rows[0].cree_par).toBe(m.u.tresorier);
+    await expect(db.as(m.u.tresorier, `update don set statut = 'Validé' where id = $1`, [d])).rejects.toThrow(/autre personne/);
+    await db.as(m.u.admin, `update don set statut = 'Validé' where id = $1`, [d]);
+    await expect(db.as(m.u.admin, `update don set montant = 1 where id = $1`, [d])).rejects.toThrow(/ne peut plus être modifiée/);
+    await expect(db.as(m.u.admin, `update don set statut = 'Saisi' where id = $1`, [d])).rejects.toThrow(/ne peut plus être modifiée/);
+    await expect(db.as(m.u.admin, `delete from don where id = $1`, [d])).rejects.toThrow(/ne peut plus être supprimée/);
+  }));
 });
 
 describe('lot 6 : budget et dépenses', () => {
@@ -35,6 +46,18 @@ describe('lot 6 : budget et dépenses', () => {
     expect(r).toEqual({ statut: 'Validée', valide_par: m.u.admin });
     await db.as(m.u.tresorier, `update depense set statut = 'Payée' where id = $1`, [d]);
     await expect(db.as(m.u.tresorier, `update depense set valide_par = $2 where id = $1`, [d, m.u.tresorier]).then(async () => (await db.q('select valide_par from depense where id = $1', [d])).rows[0].valide_par)).resolves.toBe(m.u.admin);
+  }));
+  it('une dépense validée ne change plus, sauf pour être payée ; elle ne se supprime pas', () => tx(async db => {
+    const m = await monde(db);
+    const d = (await db.as(m.u.tresorier, `insert into depense (date, objet, montant, cree_par, valide_par) values ('2026-11-18', 'Sono', 90000, $1, $1) returning id`, [m.u.admin])).rows[0].id;
+    expect((await db.q('select cree_par, valide_par from depense where id = $1', [d])).rows[0]).toEqual({ cree_par: m.u.tresorier, valide_par: null });
+    await db.as(m.u.admin, `update depense set statut = 'Validée' where id = $1`, [d]);
+    await expect(db.as(m.u.admin, `update depense set montant = 900000 where id = $1`, [d])).rejects.toThrow(/ne peut plus être modifiée/);
+    await expect(db.as(m.u.admin, `delete from depense where id = $1`, [d])).rejects.toThrow(/ne peut plus être supprimée/);
+    await db.as(m.u.tresorier, `update depense set statut = 'Payée' where id = $1`, [d]);
+    await expect(db.as(m.u.tresorier, `update depense set statut = 'Demandée' where id = $1`, [d])).rejects.toThrow(/ne peut plus être modifiée/);
+    const r = (await db.as(m.u.tresorier, `insert into depense (date, objet, montant) values ('2026-11-18', 'Erreur', 10) returning id`)).rows[0].id;
+    await db.as(m.u.tresorier, `delete from depense where id = $1`, [r]);
   }));
   it('le menu Projets voit le total dépensé par projet sans lire les dépenses', () => tx(async db => {
     const m = await monde(db);

@@ -122,9 +122,10 @@ export default async function Budget({ params, searchParams }: { params: Promise
     const retour = sous === 'budget' && sp.annee ? `${base}?annee=${sp.annee}` : base;
     if ((nouveau && w) || v) {
       const valeurs = (v ? { ...v } : sous === 'budget' ? { annee: Number(sp.annee ?? annee) } : { date: auj, statut: 'Demandée' }) as Record<string, string | number | null>;
+      const fige = entite === 'depense' && valeurs.statut !== 'Demandée';     // la base refuse aussi
       fenetre = (
         <Modal titre={nouveau ? (sous === 'budget' ? 'Nouvelle ligne de budget' : 'Nouvelle dépense') : sous === 'budget' ? 'Ligne de budget' : 'Dépense'} retour={retour}>
-          <FicheForm entite={entite} id={nouveau ? null : sp.fiche} valeurs={valeurs} ro={!w} suppression={w} retour={retour}
+          <FicheForm entite={entite} id={nouveau ? null : sp.fiche} valeurs={valeurs} ro={!w || fige} suppression={w && !fige} retour={retour}
             dyn={{ departements: deps.map(x => [x.id, x.nom]), lignes: lignes.map(x => [x.id, `${x.annee} · ${x.poste}`]), projets: projets.map(x => [x.id, x.nom]) }} />
         </Modal>
       );

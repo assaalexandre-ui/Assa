@@ -105,9 +105,10 @@ export default async function Dons({ params, searchParams }: { params: Promise<{
     const v = sous === 'fonds' ? fonds.find(x => x.id === sp.fiche) : dons.find(x => x.id === sp.fiche);
     if ((nouveau && w) || v) {
       const valeurs = (v ? { ...v } : sous === 'fonds' ? { type: 'Fonds permanent' } : { date: auj, canal: 'Espèces', statut: 'Saisi' }) as Record<string, string | number | null>;
+      const fige = entite === 'don' && valeurs.statut === 'Validé';     // la base refuse aussi
       fenetre = (
         <Modal titre={nouveau ? (sous === 'fonds' ? 'Nouveau fonds' : 'Saisir un encaissement') : sous === 'fonds' ? 'Fonds ou campagne' : 'Encaissement'} retour={base}>
-          <FicheForm entite={entite} id={nouveau ? null : sp.fiche} valeurs={valeurs} ro={!w} suppression={w} retour={base}
+          <FicheForm entite={entite} id={nouveau ? null : sp.fiche} valeurs={valeurs} ro={!w || fige} suppression={w && !fige} retour={base}
             dyn={{ fonds: fonds.map(x => [x.id, x.nom]), fideles: fideles.map(x => [x.id, fullName(x)]) }} />
         </Modal>
       );

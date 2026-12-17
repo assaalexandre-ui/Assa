@@ -61,6 +61,14 @@ export function Sidebar({ menus, nom, role }: Props) {
               </div>
             );
           })}
+          <div className="ligne">
+            <div className="tete">
+              <span className="fleche" aria-hidden="true" />
+              <a href="https://claude.ai/artifact/3SHmypbpCtiGFYHkdtBTEV" target="_blank" rel="noopener noreferrer" className="nb">
+                <svg className="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5v14C9.5 18 6.5 18 4 19.5z"/><path d="M20 5.5C17.5 4 14.5 4 12 5.5v14c2.5-1.5 5.5-1.5 8 0z"/></svg>Guide d&apos;utilisation<span className="sr-only"> (nouvel onglet)</span>
+              </a>
+            </div>
+          </div>
         </nav>
         <ChoixTheme />
         <div className="me">

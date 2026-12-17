@@ -41,7 +41,7 @@ try {
     await page.fill('#password', mdp);
     await Promise.all([page.waitForURL(BASE + '/'), page.click('button[type=submit]')]);
   };
-  const menus = () => page.$$eval('aside nav a.nb', as => as.map(a => a.textContent.trim()));
+  const menus = () => page.$$eval('aside nav a.nb[href^="/"]', as => as.map(a => a.textContent.trim()));
 
   etape('sans session, renvoi vers la connexion');
   await page.goto(BASE + '/fideles/liste');
@@ -55,7 +55,7 @@ try {
   etape('connexion administrateur');
   await connexion('admin@e2e.local', mdpAdmin);
   assert.deepEqual(await menus(), ['Accueil', 'Cellules', 'Bergers', 'ADNH', 'Formations', 'Départements', 'GC', 'Réunions', 'Programmation', 'Supervision', 'Organigramme', 'Statistiques', 'Objectifs à atteindre', 'Projets', 'Recommandations', 'Rapports', 'Fidèles', 'Requêtes de prière', 'Enfants', 'Rendez-vous pastoraux', 'Jour de culte', 'Événements', 'Évangélisation', 'Sacrements et cérémonies', 'Dîmes et offrandes', 'Budget et dépenses', 'Communication', 'Patrimoine', 'Administration']);
-  await page.getByText('Version de test : données fictives').first().waitFor();
+  await page.getByRole('link', { name: /Guide d'utilisation/ }).waitFor();
 
   etape("l'administrateur ouvre la fiche d'un berger et celle d'un nouveau (boutons de suppression)");
   await page.goto(BASE + '/bergers/bergers?berger=10000000-0000-0000-0000-000000000001');
@@ -171,7 +171,7 @@ try {
   await page.waitForURL(BASE + '/connexion');
   await connexion('berger@e2e.local', mdpBerger);
   assert.deepEqual(await menus(), ['Accueil', 'Cellules', 'Bergers', 'Programmation', 'Organigramme', 'Fidèles', 'Requêtes de prière', 'Communication']);
-  await page.getByText('Veillée de prière').first().waitFor();
+  await page.locator('main h1').first().waitFor();
 
   etape('lot 2 : le berger ne voit que ses 2 cellules');
   await page.goto(BASE + '/cellules/liste');

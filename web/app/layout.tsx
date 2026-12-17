@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'EMCV Gestion',
-  description: "Gestion de l'église EMCV — version de test",
+  description: "Gestion de l'église EMCV",
   robots: { index: false, follow: false },
 };
 

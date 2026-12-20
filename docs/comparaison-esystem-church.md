@@ -26,3 +26,17 @@ Ne pas copier : paliers de prix, stockage, abonnements.
 2. Import de fidèles : **n'existe pas** encore.
 3. Utilisateurs : l'administrateur **crée directement** le compte (mot de passe provisoire affiché).
 4. Programmation › Églises : liste des lieux (temples) où se tiennent les activités ; les fiches (fidèles, finances) ne sont pas encore séparées par temple.
+
+## Budget (tarifs vérifiés le 20 déc. 2026, 1 $ ≈ 600 FCFA)
+| Poste | Tarif | Par mois |
+|---|---|---|
+| Supabase Pro (sauvegarde quotidienne 7 jours, 8 Go) | 25 $ | 15 000 F |
+| Vercel Pro (Hobby réservé au non commercial) | 20 $ par développeur | 12 000 F |
+| Nom de domaine | ~25 000 F par an | 2 000 F |
+| Sauvegarde hebdo chiffrée sur Google Drive (GitHub Actions) | gratuit (15 Go Drive) | 0 F |
+| Claude (développement, maintenance) | Pro ou Max | 12 000 à 60 000 F |
+| **Socle** | | **≈ 41 000 à 89 000 F** |
+| WhatsApp API (Meta, « reste de l'Afrique ») | utilitaire 0,004 $ ≈ 2,4 F ; marketing 0,0225 $ ≈ 13,5 F | selon volume |
+| SMS en masse (+225) | ~15 à 30 F par SMS, sans abonnement | selon volume |
+| CinetPay (Mobile Money) | ~3 % par transaction, sans abonnement | selon dons |
+Exemple : 500 fidèles, 4 rappels WhatsApp par mois ≈ 4 800 F ; les mêmes en SMS ≈ 30 000 à 60 000 F.

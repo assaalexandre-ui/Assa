@@ -15,6 +15,8 @@ Porteur du projet : Alexandre (DG de Carmixt Mobility, designer graphique). Il t
 
 ## Préférences du porteur de projet (à respecter)
 
+- **Méthode de travail (20 déc. 2026)** : avancer par **itérations** courtes, une fonction à la fois. Avant chaque rendu, donner un **résumé exécutif** (quoi, pourquoi, impact, ce qui reste) puis attendre la validation. **Économiser les jetons** : réponses brèves, lectures ciblées (grep plutôt que fichiers entiers), pas de captures ni de tests non nécessaires, pas de récapitulatif redondant.
+- Feuille de route en cours : `docs/comparaison-esystem-church.md` (comparaison avec e-System Church par Rev. Messi N'Dri, 20 déc.).
 - **Poser des questions de clarification avant de construire**, « à chaque niveau » : il veut valider les choix (structure, contenu, forme) avant le travail lourd. Questions courtes, ton professionnel et conciliant.
 - **Langage humain et professionnel**, qui ne sonne pas « IA » : phrases simples, pas de formules creuses.
 - **Ne rien ajouter ni retirer** quand il fournit un contenu de référence (ex. le Word des compétences) : on reformule et on structure, on signale les trous, on n'invente pas.

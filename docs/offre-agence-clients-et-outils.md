@@ -6,7 +6,7 @@ Document de travail, mis à jour le 20 décembre 2026. Marché visé : Côte d'I
 
 - **Quatre offres**, du plus simple au plus récurrent : landing page, site dynamique avec base de données, plateforme SaaS, hébergement d'applications tierces. Chacune a 10 profils de clients cibles (section 2).
 - **Principe de choix : ne dépendre d'aucun fournisseur.** Le code reste chez vous (Git), la base est du Postgres standard, l'hébergement se remplace. On paie cher seulement ce qui est critique : l'IA principale et les sauvegardes.
-- **IA de codage** : Claude Code comme outil principal (20 $, puis 100 $ si les limites bloquent). En appoint, GitHub Copilot Pro à 10 $ ou Antigravity gratuit. Pas plus de deux outils.
+- **IA de codage** : deux candidats de même prix, Claude Code (Claude Pro, 20 $) et Antigravity avec Google AI Pro (19,99 $). Essai d'un mois sur les deux premiers clients, puis choix (section 3.1). Si une limite bloque, ajoutez le second abonnement à 20 $ plutôt que de passer à 100 $. Pas plus de deux outils.
 - **Hébergement** : Cloudflare gratuit pour les landing pages. Deux à trois serveurs privés virtuels (VPS) pour le reste, chez Hetzner ou OVHcloud. Pour les clients sensibles (santé), un hébergeur ivoirien à demander sur devis.
 - **Coût mensuel pour 40 clients sur vos serveurs** : environ 130 $ avec Claude Pro, 200 à 215 $ avec Claude Max (soit environ 78 000 à 125 000 FCFA, à 1 $ ≈ 600 FCFA, taux supposé).
 - **Automatisation** : déploiement à chaque envoi de code, sauvegardes et surveillance, facturation et relances, rapport mensuel. Presque tout peut tourner seul, sauf la mise en production chez les clients sensibles.
@@ -94,8 +94,8 @@ Choix fait sur le rapport qualité-prix, indépendamment de ce que vous utilisez
 
 | Besoin | Choix recommandé | Alternative | Prix relevé ou estimé |
 |---|---|---|---|
-| IA de codage principale | Claude Code | Cursor, Windsurf | Claude Pro 20 $ (17 $ en annuel), Max 100 $, Ultra 200 $. Cursor et Windsurf : 20 $ |
-| IA d'appoint | GitHub Copilot Pro | Antigravity (gratuit pour un individu) | Copilot Pro 10 $, complétions de code gratuites |
+| IA de codage principale | Claude Code ou Antigravity avec Google AI Pro (voir 3.1) | Cursor, Windsurf | Claude Pro 20 $ (17 $ en annuel), Max 100 $, Ultra 200 $. Google AI Pro 19,99 $, Ultra à partir de 99,99 $. Cursor et Windsurf : 20 $ |
+| IA d'appoint | GitHub Copilot Pro | Antigravity gratuit (quota hebdomadaire, modèles Gemini Helium et Hydrogen) | Copilot Pro 10 $, complétions de code gratuites |
 | Landing pages | Cloudflare, offre gratuite | Netlify, GitHub Pages | 0 $ |
 | Sites dynamiques et SaaS | 2 VPS chez Hetzner ou OVHcloud | Contabo pour les applications gourmandes en mémoire | Hetzner : environ 6 € pour 4 Go. OVHcloud inclut une sauvegarde quotidienne. Contabo : environ 14 € pour 24 Go selon son propre blog |
 | Clients sensibles (santé) | Hébergeur en Côte d'Ivoire, sur devis | AfriCloud (région de Lagos) | Non vérifié |
@@ -115,6 +115,30 @@ Notes de choix :
 - **Mots de prudence sur Hetzner.** Ses prix ont augmenté en juin 2026 ; beaucoup d'articles affichent encore les anciens tarifs.
 - **Générateurs d'interface** (Lovable, v0) : utiles pour des maquettes rapides, pas pour la production.
 
+### 3.1 Claude Code ou Antigravity (formule payante)
+
+Source : page officielle de tarifs d'Antigravity, lue le 20 décembre 2026.
+
+| | Claude Pro | Google AI Pro (Antigravity) |
+|---|---|---|
+| Prix | 20 $ par mois | 19,99 $ par mois |
+| Quota | Fenêtres de 5 heures et plafond hebdomadaire | Renouvelé toutes les 5 heures, limites hebdomadaires plus hautes. Aucun chiffre publié |
+| Modèles | Famille Claude | Gemini Neon, Carbon, Helium, Hydrogen, plus Claude Sonnet 5.5 et Opus 5.5 (non disponibles pendant un essai gratuit) |
+| Formes d'usage | Terminal, extensions, application | Application, ligne de commande, extensions d'éditeur, kit Python |
+| Automatisation | Agent en ligne de commande, scripts | Agents en arrière-plan, sous-agents, navigation web, tâches planifiées |
+| Palier supérieur | Max 100 $ | Ultra à partir de 99,99 $ |
+
+**Conclusion.** Les deux sont comparables au prix de départ. Antigravity donne plus de choix de modèles et couvre l'automatisation, mais je n'ai comparé ni la taille réelle des quotas ni la qualité sur votre code.
+
+**Plan d'essai d'un mois.**
+
+1. Prenez Google AI Pro et faites deux clients : une landing page et un site dynamique.
+2. Notez chaque semaine : heures passées, limites atteintes, anomalies livrées.
+3. Si une limite bloque, ajoutez Claude Pro à 20 $. Deux abonnements à 20 $ coûtent moins qu'un palier à 100 $, et vous gardez un plan B.
+4. À la fin du mois, gardez l'outil qui vous a fait perdre le moins de temps, et supprimez l'autre.
+
+**Un point à tester en premier :** ce qu'Antigravity reprend de vos fichiers d'instructions par projet (`CLAUDE.md` et compétences, conçus pour Claude Code).
+
 ## 4. Budget mensuel : 40 clients sur vos serveurs
 
 Hypothèses : 40 clients en même temps (10 par offre), 2 à 3 serveurs, taux de 1 $ ≈ 600 FCFA.
@@ -127,7 +151,7 @@ Hypothèses : 40 clients en même temps (10 par offre), 2 à 3 serveurs, taux de
 | Noms de domaine | ~30 domaines à environ 12 € par an (refacturables aux clients) | ~33 $ |
 | E-mails d'envoi | Confirmations, relances (estimation) | ~10 $ |
 | Surveillance et automatisation | Uptime Kuma, n8n sur vos serveurs | 0 $ |
-| Claude | Pro (20 $) au départ, Max (100 $) en croisière | 20 à 100 $ |
+| IA de codage | Claude Pro ou Google AI Pro (20 $) au départ, Max ou Ultra (100 $) en croisière | 20 à 100 $ |
 | **Total** | | **~130 $ (Pro) à ~215 $ (Max), soit 78 000 à 129 000 FCFA** |
 
 **Comparaison en services managés** (Vercel + Supabase pour tout) : environ 340 $ par mois, car Supabase facture environ 10 $ par projet supplémentaire. Je le réserverais aux clients les plus sensibles, qui ont besoin de sauvegardes professionnelles.
@@ -196,4 +220,6 @@ Hypothèses : 40 clients en même temps (10 par offre), 2 à 3 serveurs, taux de
 - Prix des hébergeurs ivoiriens et des serveurs de 16 Go chez Hetzner.
 - Documentation officielle de Dokploy et de Coolify (comparatifs lus seulement).
 - Plan comptable OHADA dans Odoo.
+- Taille réelle des quotas de Google AI Pro et de Claude Pro, et qualité comparée sur votre code.
+- Ce qu'Antigravity reprend de `CLAUDE.md` et des compétences Claude.
 - Exigences exactes de l'ARTCI sur le lieu d'hébergement.

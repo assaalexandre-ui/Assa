@@ -12,6 +12,11 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
+  // Double authentification activée mais code pas encore saisi : page du code (la base refuse tout en attendant).
+  if (data.user.factors?.some(f => f.status === 'verified')) {
+    const { data: niveau } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (niveau?.currentLevel !== 'aal2') redirect('/connexion/code');
+  }
   const { data: profil } = await supabase.from('profil').select('id, eglise_id, nom, email, role_code, fonction, berger_id, gc_id, departement_id, actif').eq('id', data.user.id).maybeSingle();
   if (!profil || !profil.actif) return null;
   const [{ data: rm }, { data: role }] = await Promise.all([

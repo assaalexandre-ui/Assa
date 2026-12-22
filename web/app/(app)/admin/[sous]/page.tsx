@@ -11,7 +11,8 @@ import { chargerRefs } from '@/lib/ref';
 import { MENUS } from '@/lib/menus';
 import { FormAction } from '@/components/FormAction';
 import { COMMUNES } from '@/lib/entites';
-import { creerRole, creerUtilisateur, enregistrerDroits, enregistrerEglise, modifierRole, modifierUtilisateur, reinitialiserMotDePasse, supprimerRole } from '../actions';
+import { creerRole, creerUtilisateur, enregistrerDroits, enregistrerEglise, modifierRole, modifierUtilisateur, reinitialiserMotDePasse, retirerDoubleAuth, supprimerRole } from '../actions';
+import { BoutonAction } from '@/components/BoutonAction';
 import { MatriceDroits } from '@/components/MatriceDroits';
 import { DeleteButton } from '@/components/DeleteButton';
 
@@ -119,6 +120,7 @@ export default async function Admin({ params, searchParams }: { params: Promise<
   const optDeps = (depsData ?? []).map(d => [d.id, d.nom] as [string, string]);
   const liste = (comptes ?? []) as Compte[];
   const edit = sp.compte ? liste.find(c => c.id === sp.compte) : undefined;
+  const avec2fa = edit ? (((await supabase.rpc('comptes_double_auth')).data ?? []) as string[]) : [];
   return (
     <>
       <PageHead id="admin" sous={sous} />
@@ -162,6 +164,12 @@ export default async function Admin({ params, searchParams }: { params: Promise<
           <FormCompte action={reinitialiserMotDePasse} className="" bouton="Générer un nouveau mot de passe" boutonClasse="btn sm">
             <input type="hidden" name="id" value={edit.id} />
           </FormCompte>
+          {avec2fa.includes(edit.id) && (
+            <p style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span className="pill g">Double authentification activée</span>
+              <BoutonAction action={retirerDoubleAuth.bind(null, edit.id)}>Retirer (téléphone perdu)</BoutonAction>
+            </p>
+          )}
         </Modal>
       )}
     </>

@@ -5,6 +5,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { createHmac } from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -269,6 +270,31 @@ try {
   await page.getByText('Former 8 opérateurs caméra').first().waitFor();
   assert.equal(await page.getByText('Deux nouveaux chants par mois').count(), 0);
   assert.equal(await page.getByRole('link', { name: '+ Fixer un objectif' }).count(), 0);
+
+  etape('itération 4 : double authentification activée, code exigé à la connexion, base fermée sans code');
+  // Code TOTP (RFC 6238) calculé comme le fait une application d'authentification.
+  const totp = secret => {
+    const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = '';
+    for (const ch of secret.replace(/=+$/, '')) bits += alpha.indexOf(ch).toString(2).padStart(5, '0');
+    const cle = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
+    const compteur = Buffer.alloc(8); compteur.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const h = createHmac('sha1', cle).update(compteur).digest(); const o = h[19] & 15;
+    return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
+  };
+  await page.goto(BASE + '/profil');
+  await page.getByRole('button', { name: 'Activer la double authentification' }).click();
+  const secret = (await page.locator('.mono').filter({ hasText: /^[A-Z2-7]{16,}$/ }).first().textContent()).trim();
+  await page.fill('#code-2fa', totp(secret));
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+  await page.getByText('Activée').waitFor({ timeout: 10000 });
+  await page.context().clearCookies();
+  await page.goto(BASE + '/connexion');
+  await page.fill('#email', 'respdep@e2e.local'); await page.fill('#password', mdpDep);
+  await Promise.all([page.waitForURL(BASE + '/connexion/code'), page.click('button[type=submit]')]);
+  await page.fill('#code', '000000'); await page.click('button[type=submit]');
+  await page.getByText(/Code incorrect/).waitFor({ timeout: 10000 });
+  await page.fill('#code', totp(secret));
+  await Promise.all([page.waitForURL(BASE + '/'), page.click('button[type=submit]')]);
 
   console.log('\nParcours complet : OK');
 } finally {

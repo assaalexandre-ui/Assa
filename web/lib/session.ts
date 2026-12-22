@@ -19,6 +19,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
   }
   const { data: profil } = await supabase.from('profil').select('id, eglise_id, nom, email, role_code, fonction, berger_id, fidele_id, gc_id, departement_id, actif').eq('id', data.user.id).maybeSingle();
   if (!profil || !profil.actif) return null;
+  const { data: eglise } = await supabase.rpc('mon_eglise');
+  if (!eglise) return null; // accès réservé aux administrateurs
   const [{ data: rm }, { data: role }] = await Promise.all([
     supabase.from('role_menu').select('menu, acces').eq('role_code', profil.role_code),
     supabase.from('role').select('libelle').eq('code', profil.role_code).maybeSingle(),

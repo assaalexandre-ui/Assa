@@ -30,3 +30,18 @@ describe('espace fidèle', () => {
     await expect(db.as(m.u.adnh, `select pointer_presence($1, '2026-12-27', $2)`, [carte.qr, C])).rejects.toThrow(/déjà pointé/);
   }));
 });
+
+describe('accès réservé aux administrateurs', () => {
+  it("ferme tout aux autres comptes, l'administrateur garde la main et seul lui peut basculer", () => tx(async db => {
+    const m = await monde(db);
+    await db.as(m.u.admin, 'update profil set fidele_id = $1 where id = $2', [m.f1[0], m.u.membre]);
+    await expect(db.as(m.u.pasteur, 'update eglise set acces_reserve = true returning id')).resolves.toMatchObject({ rowCount: 0 });
+    await db.as(m.u.admin, 'update eglise set acces_reserve = true');
+    expect(n(await db.as(m.u.berger1, 'select count(*) from fidele'))).toBe(0);
+    expect((await db.as(m.u.pasteur, `select peut('fideles', 'r') as p`)).rows[0].p).toBe(false);
+    expect(n(await db.as(m.u.membre, 'select count(*) from ma_carte()'))).toBe(0);
+    expect(n(await db.as(m.u.admin, 'select count(*) from fidele'))).toBeGreaterThan(0);
+    await db.as(m.u.admin, 'update eglise set acces_reserve = false');
+    expect(n(await db.as(m.u.berger1, 'select count(*) from fidele'))).toBeGreaterThan(0);
+  }));
+});

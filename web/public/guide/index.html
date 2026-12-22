@@ -1,0 +1,696 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Manuel EMCV</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Mise en page : sommaire collant à gauche (ordinateur), une colonne de lecture ; couleurs de l'application EMCV */
+:root{
+  --bg:#e6edf6; --surface:#ffffff; --tint:#f1f5fa; --ink:#1b2636; --muted:#56657a; --line:#d5dfeb;
+  --nuit:#15253c; --nuit-ink:#e8eef6; --nuit-muted:#93a6c0;
+  --accent:#2f86d6; --accent-ink:#1d6fbb; --accent-soft:#e6f2fc;
+  --vert:#158467; --vert-soft:#e2f4ec; --or:#c48d1d; --or-soft:#fbf0de;
+  --rouge:#b33a3a; --rouge-soft:#fbe9e9;
+  --f-body:"Sora",ui-sans-serif,system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f151e; --surface:#18212d; --tint:#1c2634; --ink:#e6edf5; --muted:#98a6b7; --line:#2a3646;
+  --nuit:#0a1018; --nuit-ink:#e6edf5; --nuit-muted:#8a9bb2;
+  --accent:#5aa7ea; --accent-ink:#8cc2f2; --accent-soft:#1a2d42;
+  --vert:#2f9e7c; --vert-soft:#143229; --or:#e3b04b; --or-soft:#3a2c14; --rouge:#ea7a7a; --rouge-soft:#3b1d1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151e; --surface:#18212d; --tint:#1c2634; --ink:#e6edf5; --muted:#98a6b7; --line:#2a3646;
+  --nuit:#0a1018; --nuit-ink:#e6edf5; --nuit-muted:#8a9bb2;
+  --accent:#5aa7ea; --accent-ink:#8cc2f2; --accent-soft:#1a2d42;
+  --vert:#2f9e7c; --vert-soft:#143229; --or:#e3b04b; --or-soft:#3a2c14; --rouge:#ea7a7a; --rouge-soft:#3b1d1d; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.65}
+a{color:var(--accent-ink)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono,code{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--tint);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+
+/* Bandeau d'ouverture */
+.hero{background:var(--nuit);color:var(--nuit-ink)}
+.hero .in{max-width:1180px;margin:0 auto;padding-block:40px 34px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.hero svg{width:150px;height:auto}
+.hero .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--nuit-muted)}
+.hero h1{font-size:clamp(28px,4.5vw,42px);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.hero p{margin:0;max-width:62ch;color:var(--nuit-muted)}
+.site{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.site a{color:#fff;font-weight:600;font-size:17px;text-decoration:none;border-bottom:2px solid #c48d1d}
+.etat{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:#1e4a45;color:#7fdcba}
+
+/* Corps : sommaire + contenu */
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px}
+nav.toc{position:sticky;top:max(20px,env(safe-area-inset-top,0px));align-self:start;font-size:13.5px;display:flex;flex-direction:column;gap:2px}
+nav.toc b{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+nav.toc a{color:var(--ink);text-decoration:none;padding:5px 10px;border-radius:7px;border-left:2px solid transparent}
+nav.toc a:hover{background:var(--surface);border-left-color:var(--accent)}
+nav.toc a.sub{padding-left:22px;color:var(--muted);font-size:13px}
+main{min-width:0;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:16px;scroll-margin-top:16px}
+h2{font-size:26px;margin:0;line-height:1.25;text-wrap:balance}
+h2 .num{color:var(--or);font-family:var(--f-mono);font-size:.7em;margin-right:10px;vertical-align:.12em}
+h3{font-size:18px;margin:14px 0 0;text-wrap:balance}
+p{margin:0;max-width:72ch}
+.lead{color:var(--muted);font-size:16px}
+ol,ul{margin:0;padding-left:22px;max-width:72ch;display:flex;flex-direction:column;gap:6px}
+
+/* Figures */
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+figure a{display:block}
+figcaption{font-size:13px;color:var(--muted);max-width:72ch}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.tel{max-width:280px}
+
+/* Encadrés */
+.note{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:0 10px 10px 0;padding:12px 16px;max-width:76ch}
+.note.or{background:var(--or-soft);border-left-color:var(--or)}
+.note.vert{background:var(--vert-soft);border-left-color:var(--vert)}
+.note b{display:block;margin-bottom:2px}
+
+/* Frise du processus */
+.frise{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0;max-width:none}
+.frise li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding-bottom:18px;position:relative}
+.frise li::before{content:"";position:absolute;left:21px;top:40px;bottom:0;width:2px;background:var(--line)}
+.frise li:last-child::before{display:none}
+.frise .pastille{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:2px solid var(--accent);font-family:var(--f-mono);font-weight:500;color:var(--accent-ink)}
+.frise li.ok .pastille{border-color:var(--vert);color:var(--vert)}
+.frise .qui{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--tint);border:1px solid var(--line);color:var(--muted);margin-left:6px;white-space:nowrap}
+.frise h3{margin:8px 0 4px;font-size:16.5px}
+.frise p{color:var(--ink)}
+
+/* Schéma d'architecture */
+.schema{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.bloc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;position:relative}
+.bloc b{font-size:15px}
+.bloc span{font-size:13px;color:var(--muted)}
+.bloc .tag{font-family:var(--f-mono);font-size:12px;color:var(--accent-ink)}
+.bloc.base{border-color:var(--vert)}
+.fleche{display:none}
+@media (min-width:760px){.bloc:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translate(50%,-50%);color:var(--muted);font-size:18px}}
+
+/* Tableaux */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--tint);text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.c,th.c{text-align:center}
+.m{color:var(--vert);font-weight:700}.l{color:var(--accent-ink);font-weight:600}.n{color:var(--muted)}
+
+/* Étapes numérotées */
+.etapes{counter-reset:e;list-style:none;padding:0;display:flex;flex-direction:column;gap:12px;max-width:76ch}
+.etapes>li{counter-increment:e;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px}
+.etapes>li::before{content:counter(e);width:26px;height:26px;border-radius:50%;background:var(--nuit);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600;margin-top:2px}
+pre{margin:0;background:var(--nuit);color:#e8eef6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:var(--f-mono);font-size:13px;line-height:1.55}
+.copier{align-self:flex-start;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 12px;cursor:pointer}
+.code{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .schema{grid-template-columns:1fr}
+  h2{font-size:22px}
+}
+</style>
+
+<header class="hero">
+  <div class="in">
+    <svg viewBox="-6 -6 662 176" role="img" aria-label="EMCV"><g fill="none" stroke-width="28" stroke-linejoin="miter" stroke-miterlimit="2.5" stroke="#e8eef6"><path d="M100 14 H14 V146 H100"/><path d="M14 80 H84"/><path d="M154 160 V14 L215 110 L276 14 V160"/><path d="M440.6 37.6 A66 66 0 1 0 440.6 122.4"/><path d="M510 14 L575 152 L640 14"/></g><g fill="none" stroke-width="11" stroke="#c48d1d"><path d="M452 54 V106"/><path d="M436 70 H468"/></g></svg>
+    <div class="kicker">Gestion de l'église EMCV</div>
+    <h1>Manuel d'utilisation</h1>
+    <p>Comment utiliser l'application, rôle par rôle. Lisez d'abord « Premiers pas », puis la partie de votre rôle. Les captures ont été faites avec des données d'exemple : les noms et les chiffres qu'on y voit sont inventés.</p>
+    <div class="site"><a href="https://emcv-test.vercel.app" target="_blank" rel="noopener">emcv-test.vercel.app</a></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <b>Sommaire</b>
+    <a href="#premiers-pas">1. Premiers pas</a>
+    <a href="#votre-role">2. Trouver votre rôle</a>
+    <a href="#role-membre">3. Fidèle</a>
+    <a href="#role-intercession">4. Équipe d'intercession</a>
+    <a href="#role-moniteur">5. Moniteur (enfants)</a>
+    <a href="#role-formateur">6. Formateur</a>
+    <a href="#role-berger">7. Berger</a>
+    <a href="#role-adnh">8. Équipe ADNH</a>
+    <a href="#role-resp_gc">9. Responsable de GC</a>
+    <a href="#role-resp_dep">10. Responsable de département</a>
+    <a href="#role-tresorier">11. Trésorier</a>
+    <a href="#role-secretariat">12. Secrétariat</a>
+    <a href="#role-conseil">13. Conseil / anciens</a>
+    <a href="#role-pasteur">14. Pasteur</a>
+    <a href="#role-admin">15. Administrateur</a>
+    <a href="#problemes">16. En cas de problème</a>
+  </nav>
+
+  <main>
+
+    <section id="premiers-pas">
+      <h2><span class="num">01</span>Premiers pas</h2>
+      <p class="lead">Ce qui vaut pour tout le monde, quel que soit votre rôle.</p>
+
+      <div class="note vert"><b>Nouveau depuis le 22 décembre 2026</b><a href="#import">Import d'une liste de fidèles</a>, <a href="#matricule">matricule et carte de membre</a>, <a href="#pointage">pointage au culte par QR code</a>, <a href="#double-auth">double authentification</a>, <a href="#recu">reçus de dons et export Excel</a>, <a href="#rapport-mensuel">rapport financier mensuel</a>, <a href="#consentement">consentement des nouveaux venus</a>, <a href="#temoignages">validation des témoignages</a>, <a href="#espace-fidele">espace fidèle avec carte sur le téléphone</a> (23 décembre).</div>
+
+      <h3 id="connexion">Se connecter</h3>
+      <ol>
+        <li>Ouvrez <a href="https://emcv-test.vercel.app" target="_blank" rel="noopener">emcv-test.vercel.app</a> sur un ordinateur ou un téléphone.</li>
+        <li>Saisissez l'email et le mot de passe provisoire reçus de l'administrateur, puis cliquez sur <b>Se connecter</b>. Les fidèles saisissent leur matricule à la place de l'email (voir <a href="#espace-fidele">Espace fidèle</a>).</li>
+        <li>Changez ce mot de passe dès la première connexion, dans <b>Mon profil</b>.</li>
+      </ol>
+      <div class="duo">
+        <figure><a href="img/01-connexion.jpg" target="_blank"><img src="img/01-connexion.jpg" alt="Page de connexion avec les champs email et mot de passe" loading="lazy"></a><figcaption>La page de connexion. Il n'y a pas d'inscription libre : seul l'administrateur crée les comptes.</figcaption></figure>
+        <figure><a href="img/02-accueil-admin.jpg" target="_blank"><img src="img/02-accueil-admin.jpg" alt="Accueil de l'administrateur avec les indicateurs et la liste des nouveaux à appeler" loading="lazy"></a><figcaption>L'accueil d'un administrateur : les chiffres clés en bandeau, puis la présence aux cultes, la rosace des GC, les fidèles par statut, les activités à venir et les annonces.</figcaption></figure>
+      </div>
+      <p>La barre de gauche liste les 29 menus, sans regroupement. Une petite flèche devant un menu ouvre ou referme ses sous-menus ; un clic sur le nom ouvre directement le premier. Chaque menu est un bouton en relief ; celui de la page ouverte est foncé. Seuls les menus autorisés pour votre rôle apparaissent. Le dernier bouton, <b>Guide d'utilisation</b>, ouvre ce document dans un nouvel onglet. En bas de la barre se trouvent le choix Auto / Clair / Sombre, votre nom, votre rôle, <b>Mon profil</b> et <b>Se déconnecter</b>.</p>
+      <figure><a href="img/50-accueil-vitrail.jpg" target="_blank"><img src="img/50-accueil-vitrail.jpg" alt="Accueil complet : rosace des GC, présence aux cultes, fidèles par statut" loading="lazy"></a><figcaption>L'Accueil en entier. La <b>rosace des GC</b> montre la présence de chaque groupe à son dernier relevé : plus le pétale est long, plus le groupe était au complet. Un pétale en pointillé signale un GC sans relevé.</figcaption></figure>
+      <div class="duo">
+        <figure class="tel"><a href="img/23-tel-accueil.jpg" target="_blank"><img src="img/23-tel-accueil.jpg" alt="Accueil sur téléphone" loading="lazy"></a><figcaption>Sur téléphone, la barre de gauche se replie derrière le bouton <b>Menu</b>.</figcaption></figure>
+        <figure class="tel"><a href="img/24-tel-menu.jpg" target="_blank"><img src="img/24-tel-menu.jpg" alt="Menu ouvert sur téléphone" loading="lazy"></a><figcaption>Le menu ouvert, ici pour un berger.</figcaption></figure>
+      </div>
+
+      <h3 id="profil">Mon profil</h3>
+      <p>Chaque personne y voit son nom, son email et son rôle, et peut changer son mot de passe (8 caractères au moins).</p>
+      <figure><a href="img/19-profil.jpg" target="_blank"><img src="img/19-profil.jpg" alt="Page Mon profil" loading="lazy"></a><figcaption>Mon profil : c'est ici que chacun remplace son mot de passe provisoire.</figcaption></figure>
+
+      <h3 id="double-auth">Double authentification</h3>
+      <p>Elle protège votre compte même si quelqu'un découvre votre mot de passe : à chaque connexion, l'application demande en plus un code à 6 chiffres affiché sur votre téléphone. Elle est conseillée pour l'administration, la trésorerie et le pastorat.</p>
+      <ol>
+        <li>Installez sur votre téléphone une application d'authentification (Google Authenticator, Microsoft Authenticator ou une autre).</li>
+        <li>Dans <b>Mon profil</b>, cliquez sur <b>Activer la double authentification</b>.</li>
+        <li>Scannez le QR code avec l'application, ou saisissez la clé affichée en dessous.</li>
+        <li>Tapez le code à 6 chiffres que montre l'application, puis cliquez sur <b>Confirmer</b>. La mention <b>Activée</b> apparaît.</li>
+      </ol>
+      <p>Aux connexions suivantes, après le mot de passe, une page demande le code : tapez-le et cliquez sur <b>Valider</b>. Tant que le code n'est pas saisi, la base ne donne accès à rien.</p>
+      <figure><a href="img/65-double-auth.jpg" target="_blank"><img src="img/65-double-auth.jpg" alt="Activation de la double authentification avec le QR code" loading="lazy"></a><figcaption>L'activation : QR code à scanner, puis code à 6 chiffres à confirmer.</figcaption></figure>
+      <div class="note or"><b>Téléphone perdu ou changé</b>Demandez à l'administrateur de retirer votre double authentification (Administration → Utilisateurs). Vous vous reconnectez alors avec le mot de passe seul, puis vous l'activez de nouveau sur le nouveau téléphone.</div>    </section>
+
+    <section id="votre-role">
+      <h2><span class="num">02</span>Trouver votre rôle</h2>
+      <p class="lead">Votre rôle est affiché en bas de la barre de gauche, sous votre nom. Il est choisi par l'administrateur et décide des menus que vous voyez.</p>
+      <div class="tw"><table><thead><tr><th>Rôle</th><th>Ce que vous y faites</th></tr></thead><tbody><tr><td><a href="#role-membre">Fidèle</a></td><td>Vous suivez la vie de l'église : les activités à venir, les annonces, et vous pouvez confier une requête de prière.</td></tr><tr><td><a href="#role-intercession">Équipe d'intercession</a></td><td>Vous recevez les requêtes de prière et vous les suivez jusqu'à l'exaucement.</td></tr><tr><td><a href="#role-moniteur">Moniteur (enfants)</a></td><td>Vous enregistrez les enfants et vous pointez leur arrivée et leur départ à chaque culte.</td></tr><tr><td><a href="#role-formateur">Formateur</a></td><td>Vous gérez les classes de formation, les sessions et la présence des élèves.</td></tr><tr><td><a href="#role-berger">Berger</a></td><td>Vous suivez vos brebis (quinze au plus), vous relevez les absences chaque semaine et vous animez vos cellules.</td></tr><tr><td><a href="#role-adnh">Équipe ADNH</a></td><td>Vous accueillez les nouveaux venus, vous les appelez et vous les accompagnez jusqu'à leur intégration. Vous tenez aussi le fichier des fidèles et le comptage du jour de culte.</td></tr><tr><td><a href="#role-resp_gc">Responsable de GC</a></td><td>Vous suivez votre groupe de communion : membres, présences et passages de service.</td></tr><tr><td><a href="#role-resp_dep">Responsable de département</a></td><td>Vous gérez votre département : membres, planning de service et rapports. Vous voyez aussi les objectifs, les projets et l'inventaire qui vous concernent.</td></tr><tr><td><a href="#role-tresorier">Trésorier</a></td><td>Vous saisissez les encaissements et les dépenses, vous suivez le budget et l'inventaire. Ce que vous saisissez est validé par une autre personne.</td></tr><tr><td><a href="#role-secretariat">Secrétariat</a></td><td>Vous tenez l'agenda, les réunions, les rendez-vous, l'évangélisation et les cérémonies, et vous publiez les annonces.</td></tr><tr><td><a href="#role-conseil">Conseil / anciens</a></td><td>Vous suivez la marche de l'église : tableaux de bord, statistiques, recommandations et rapports. Vous participez aux réunions et aux projets.</td></tr><tr><td><a href="#role-pasteur">Pasteur</a></td><td>Vous avez accès à presque tout. Les finances sont en lecture : le trésorier saisit, vous pouvez valider.</td></tr><tr><td><a href="#role-admin">Administrateur</a></td><td>Vous créez les comptes, fixez les objectifs, réglez les paramètres de l'église et voyez toutes les modifications. Vous avez accès à tous les menus.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="role-membre">
+      <h2><span class="num">03</span>Fidèle</h2>
+      <p class="lead">Vous suivez la vie de l'église : les activités à venir, les annonces, et vous pouvez confier une requête de prière.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#priere">Requêtes de prière</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#programmation">Programmation</a>, <a href="#communication">Communication</a>.</div>
+
+      <h3 id="espace-fidele">Votre espace et votre carte sur le téléphone</h3>
+      <ol>
+        <li>L'église vous envoie par WhatsApp un lien personnel. Il est valable 7 jours et ne sert qu'une fois.</li>
+        <li>Ouvrez-le : votre nom et votre matricule s'affichent. Choisissez un mot de passe (8 caractères au moins), confirmez-le, puis cliquez sur <b>Créer mon compte</b>.</li>
+        <li>Votre carte s'ouvre aussitôt. Ajoutez la page à l'écran d'accueil du téléphone (menu du navigateur, « Ajouter à l'écran d'accueil ») : l'application s'ouvre ensuite comme les autres, avec l'icône EMCV.</li>
+        <li>Les fois suivantes, connectez-vous avec votre <b>matricule</b> (par exemple <code>EMCV-00012</code>) et votre mot de passe. La carte est dans <b>Ma carte</b>, en bas de la barre de gauche.</li>
+      </ol>
+      <p>Le QR code de la carte change toutes les 30 secondes. Gardez la page ouverte et montrez-la à l'accueil le jour du culte. Une capture d'écran ne fonctionne plus au bout d'une minute, ce qui empêche de pointer à la place de quelqu'un d'autre. La carte imprimée reste valable.</p>
+      <div class="duo">
+        <figure class="tel"><a href="img/73-invitation.jpg" target="_blank"><img src="img/73-invitation.jpg" alt="Page d'invitation où le fidèle choisit son mot de passe" loading="lazy"></a><figcaption>Le lien d'invitation : le fidèle choisit son mot de passe.</figcaption></figure>
+        <figure class="tel"><a href="img/74-ma-carte.jpg" target="_blank"><img src="img/74-ma-carte.jpg" alt="Carte de membre sur le téléphone avec le QR code" loading="lazy"></a><figcaption><b>Ma carte</b> : le QR code se renouvelle tout seul.</figcaption></figure>
+        <figure class="tel"><a href="img/75-connexion-matricule.jpg" target="_blank"><img src="img/75-connexion-matricule.jpg" alt="Connexion avec le matricule" loading="lazy"></a><figcaption>La connexion avec le matricule.</figcaption></figure>
+      </div>
+
+      <h3 id="priere">Requêtes de prière</h3>
+      <p>Chaque fidèle peut déposer une requête et choisir qui la lira. Ce choix est appliqué par la base de données elle-même.</p>
+      <ul>
+        <li><b>Confidentielle</b> : lue seulement par son auteur, les pasteurs, l'administrateur et l'équipe d'intercession.</li>
+        <li><b>Équipe d'intercession</b> : même règle, c'est le choix par défaut.</li>
+        <li><b>Publique</b> : lue par tous ceux qui ont le menu.</li>
+      </ul>
+      <p>L'équipe d'intercession fait évoluer le suivi (Reçue, En prière, Exaucée). Les requêtes exaucées passent dans <b>Témoignages</b>.</p>
+      <figure><a href="img/34-prieres.jpg" target="_blank"><img src="img/34-prieres.jpg" alt="Requêtes de prière" loading="lazy"></a><figcaption>Les requêtes, avec leur visibilité et leur suivi.</figcaption></figure>
+
+      <h3 id="temoignages">Validation des témoignages</h3>
+      <p>Un témoignage écrit sur une requête publique n'est lu par l'ensemble des fidèles qu'après validation par l'équipe de prière. Dans <b>Témoignages</b>, la colonne <b>Publication</b> indique <b>À valider</b> ou <b>Validé</b> ; l'équipe clique sur <b>Valider</b> ou <b>Retirer</b>. Si l'auteur modifie son témoignage, il repasse à valider.</p>
+      <figure><a href="img/70-temoignages.jpg" target="_blank"><img src="img/70-temoignages.jpg" alt="Témoignages avec la colonne Publication" loading="lazy"></a><figcaption>Les témoignages en attente de validation.</figcaption></figure>
+
+      <h3 id="programmation">Programmation</h3>
+      <p>Le calendrier de toutes les activités de l'église et des assemblées suivies. Tout le monde peut le consulter ; le secrétariat, le pasteur et l'administrateur le modifient.</p>
+      <ol>
+        <li><b>Calendrier annuel</b> : les douze mois de l'année, avec les flèches pour changer d'année et un filtre par église.</li>
+        <li><b>+ Programmer une activité</b> : titre, type (culte, veillée, convention…), église, dates, heure, lieu, responsable et frais d'inscription.</li>
+        <li><b>À venir</b> et <b>Historique</b> : les activités à venir, puis les activités passées. Ouvrez une activité passée pour noter son <b>bilan</b>.</li>
+        <li><b>Églises</b> : les églises et assemblées dont on suit la programmation.</li>
+      </ol>
+      <p>Dans <b>À venir</b>, un bandeau <b>Conflits d'horaires possibles</b> signale deux activités prévues le même jour à la même heure.</p>
+      <div class="duo">
+        <figure><a href="img/27-calendrier.jpg" target="_blank"><img src="img/27-calendrier.jpg" alt="Calendrier annuel des activités" loading="lazy"></a><figcaption>Le calendrier annuel, mois par mois.</figcaption></figure>
+        <figure><a href="img/29-activite.jpg" target="_blank"><img src="img/29-activite.jpg" alt="Fiche d'une activité" loading="lazy"></a><figcaption>La fiche d'une activité, avec la place pour son bilan.</figcaption></figure>
+      </div>
+
+      <h3 id="communication">Communication</h3>
+      <p><b>Annonces</b> : rédigez une annonce, choisissez sa date et sa fin de visibilité, cochez <b>Visible par tous les fidèles</b>. Les annonces publiées s'affichent sur l'Accueil de tous les comptes. <b>Préparer un message</b> (réservé à ceux qui gèrent la communication) : choisissez les destinataires (tous les fidèles, les nouveaux, les bergers, une cellule, un GC…), écrivez le message, puis copiez le texte et les numéros pour les coller dans WhatsApp Business ou votre outil SMS.</p>
+      <figure><a href="img/47-message.jpg" target="_blank"><img src="img/47-message.jpg" alt="Préparer un message" loading="lazy"></a><figcaption>Préparer un message : le nombre de contacts qui ont un numéro s'affiche à côté des destinataires.</figcaption></figure>
+    </section>
+
+    <section id="role-intercession">
+      <h2><span class="num">04</span>Équipe d'intercession</h2>
+      <p class="lead">Vous recevez les requêtes de prière et vous les suivez jusqu'à l'exaucement.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#priere">Requêtes de prière</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#programmation">Programmation</a>.</div>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#priere">Requêtes de prière</a>, <a href="#programmation">Programmation</a>.</p>
+    </section>
+
+    <section id="role-moniteur">
+      <h2><span class="num">05</span>Moniteur (enfants)</h2>
+      <p class="lead">Vous enregistrez les enfants et vous pointez leur arrivée et leur départ à chaque culte.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#enfants">Enfants</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#programmation">Programmation</a>.</div>
+
+      <h3 id="enfants">Enfants</h3>
+      <ol>
+        <li><b>Enfants inscrits</b> : l'enfant, sa classe d'âge, son parent et un <b>code de récupération</b> proposé automatiquement, à remettre au parent.</li>
+        <li><b>Pointage du dimanche</b> : cliquez sur <b>Pointer</b> à l'arrivée, puis sur <b>Remettre au parent</b> à la sortie, après avoir vérifié le code. Un enfant qui n'a pas été pointé à l'arrivée ne peut pas être remis.</li>
+      </ol>
+      <figure><a href="img/35-pointage.jpg" target="_blank"><img src="img/35-pointage.jpg" alt="Pointage des enfants" loading="lazy"></a><figcaption>Le pointage : présents, et enfants encore en salle.</figcaption></figure>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#programmation">Programmation</a>.</p>
+    </section>
+
+    <section id="role-formateur">
+      <h2><span class="num">06</span>Formateur</h2>
+      <p class="lead">Vous gérez les classes de formation, les sessions et la présence des élèves.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#formations">Formations</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#programmation">Programmation</a>, <a href="#fideles">Fidèles</a>.</div>
+
+      <h3 id="formations">Formations</h3>
+      <p>Les classes de formation et leurs sessions. Le formateur, le secrétariat, le pasteur et l'administrateur les gèrent ; l'équipe ADNH les consulte.</p>
+      <ol>
+        <li><b>Classes</b> : les classes 1 à 4. <b>+ Ajouter une classe</b> permet d'ajouter la 5e classe annoncée par le Word, quand son nom sera connu.</li>
+        <li><b>Sessions</b> : <b>+ Nouvelle session</b> avec la classe, la date de départ, la date de fin et le formateur. Dans la session, inscrivez les fidèles, notez leurs absences avec <b>−</b> et <b>+</b>, puis cliquez sur <b>Valider la classe</b> à la fin : le fidèle passe automatiquement à la classe suivante.</li>
+        <li><b>Parcours des fidèles</b> : qui est dans quelle classe, et qui n'en a pas encore.</li>
+      </ol>
+      <figure><a href="img/30-session.jpg" target="_blank"><img src="img/30-session.jpg" alt="Session de formation avec inscrits et absences" loading="lazy"></a><figcaption>Une session : inscrits, absences et validation de la classe.</figcaption></figure>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#programmation">Programmation</a>, <a href="#fideles">Fidèles</a>.</p>
+    </section>
+
+    <section id="role-berger">
+      <h2><span class="num">07</span>Berger</h2>
+      <p class="lead">Vous suivez vos brebis (quinze au plus), vous relevez les absences chaque semaine et vous animez vos cellules.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#cellules">Cellules</a>, <a href="#bergers">Bergers</a>, <a href="#priere">Requêtes de prière</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#programmation">Programmation</a>, <a href="#organigramme">Organigramme</a>, <a href="#fideles">Fidèles</a>, <a href="#communication">Communication</a>.</div>
+
+      <h3 id="bergers">Bergers</h3>
+      <p>Chaque berger suit jusqu'à quinze brebis. La jauge de chaque carte montre où il en est ; elle passe en or à 15. La base refuse une seizième brebis, quel que soit le chemin utilisé.</p>
+      <ol>
+        <li>Cliquez sur la carte d'un berger pour ouvrir sa fiche.</li>
+        <li><b>+ Nouvelle brebis</b> crée un fidèle déjà rattaché à ce berger.</li>
+        <li><b>Rattacher un fidèle existant</b> propose les fidèles qui n'ont pas encore de berger. On n'y voit que leur nom, jamais leur contact.</li>
+        <li>En bas de la fiche, cochez les absents de la semaine puis cliquez sur <b>Enregistrer le relevé</b>.</li>
+      </ol>
+      <div class="duo">
+        <figure><a href="img/10-bergers.jpg" target="_blank"><img src="img/10-bergers.jpg" alt="Cartes des bergers avec leur jauge" loading="lazy"></a><figcaption>Les bergers, avec le nombre de brebis et l'état du relevé de la semaine.</figcaption></figure>
+        <figure><a href="img/11-fiche-berger.jpg" target="_blank"><img src="img/11-fiche-berger.jpg" alt="Fiche d'un berger" loading="lazy"></a><figcaption>La fiche d'un berger : ajouter ou rattacher une brebis, ouvrir la fiche de chacune.</figcaption></figure>
+        <figure><a href="img/12-fiche-berger-releve.jpg" target="_blank"><img src="img/12-fiche-berger-releve.jpg" alt="Relevé des absences de la semaine" loading="lazy"></a><figcaption>Le relevé des absences de la semaine, plus bas dans la même fiche.</figcaption></figure>
+        <figure><a href="img/13-absences.jpg" target="_blank"><img src="img/13-absences.jpg" alt="Tableau des absences par berger" loading="lazy"></a><figcaption>L'onglet <b>Absences de la semaine</b> : qui a fait son relevé, qui ne l'a pas encore fait.</figcaption></figure>
+      </div>
+      <div class="note"><b>Ce que voit un berger</b>Un berger relié à sa fiche ne voit que ses propres brebis, dans Bergers comme dans Fidèles. Il peut modifier leurs fiches et relever leurs absences, mais pas les confier à un autre berger.</div>
+      <div class="duo">
+        <figure><a href="img/20-accueil-berger.jpg" target="_blank"><img src="img/20-accueil-berger.jpg" alt="Accueil d'un berger" loading="lazy"></a><figcaption>L'accueil d'un berger : seuls Accueil, Bergers et Fidèles apparaissent.</figcaption></figure>
+        <figure><a href="img/21-berger-fideles.jpg" target="_blank"><img src="img/21-berger-fideles.jpg" alt="Fidèles vus par un berger" loading="lazy"></a><figcaption>Le menu Fidèles vu par ce berger : ses 12 brebis, rien d'autre.</figcaption></figure>
+      </div>
+
+      <h3 id="cellules">Cellules</h3>
+      <p>Les groupes de prière et de suivi animés par les bergers. Un berger ne voit et ne gère que ses propres cellules.</p>
+      <ol>
+        <li><b>Liste des cellules</b> : <b>+ Nouvelle cellule</b> avec le nom, le lieu, la famille d'accueil, le berger et le jour de rencontre. Cliquez sur une cellule pour voir ses membres.</li>
+        <li><b>Rapports de cellule</b> : après chaque rencontre, notez les présents, les nouveaux, l'offrande (en FCFA) et les sujets de prière.</li>
+        <li><b>Membres par cellule</b> : la liste des fidèles de chaque cellule. On rattache un fidèle à sa cellule depuis sa fiche, ou lors de l'intégration ADNH.</li>
+      </ol>
+      <figure><a href="img/25-cellules.jpg" target="_blank"><img src="img/25-cellules.jpg" alt="Liste des cellules" loading="lazy"></a><figcaption>La liste des cellules, avec leur berger et le nombre de membres.</figcaption></figure>
+
+      <h3 id="organigramme">Organigramme</h3>
+      <p>Qui dirige quoi, et comment le joindre. Les responsables (bergers, ADNH, responsables de GC et de département) le consultent ; le secrétariat le tient à jour.</p>
+      <ol>
+        <li><b>Annuaire des responsables</b> : fonction, nom, téléphone, WhatsApp et niveau (direction, pasteurs, conseil, ministères).</li>
+        <li><b>Structure</b> : la présentation par niveau, puis les responsables de département et les bergers.</li>
+      </ol>
+      <figure><a href="img/33-organigramme.jpg" target="_blank"><img src="img/33-organigramme.jpg" alt="Structure de l'organigramme" loading="lazy"></a><figcaption>La structure de l'église, niveau par niveau.</figcaption></figure>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#priere">Requêtes de prière</a>, <a href="#programmation">Programmation</a>, <a href="#fideles">Fidèles</a>, <a href="#communication">Communication</a>.</p>
+    </section>
+
+    <section id="role-adnh">
+      <h2><span class="num">08</span>Équipe ADNH</h2>
+      <p class="lead">Vous accueillez les nouveaux venus, vous les appelez et vous les accompagnez jusqu'à leur intégration. Vous tenez aussi le fichier des fidèles et le comptage du jour de culte.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#adnh">ADNH</a>, <a href="#fideles">Fidèles</a>, <a href="#culte">Jour de culte</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#cellules">Cellules</a>, <a href="#formations">Formations</a>, <a href="#gc">GC</a>, <a href="#programmation">Programmation</a>, <a href="#organigramme">Organigramme</a>.</div>
+
+      <h3 id="adnh">ADNH (amis des nouveaux)</h3>
+      <p>Le suivi des personnes venues pour la première fois, de l'accueil à l'intégration.</p>
+      <ol>
+        <li><b>Nouveaux venus</b> : cliquez sur <b>+ Enregistrer un nouveau</b> avec la date, le nom et le contact.</li>
+        <li><b>Appels à faire</b> : la liste des personnes jamais appelées, puis celles à relancer.</li>
+        <li>Dans la fiche d'un nouveau, notez chaque appel avec son résultat (Joint, Pas de réponse, Rappeler plus tard, Numéro erroné) et un compte rendu.</li>
+        <li>Dans la partie <b>Intégration</b>, choisissez le GC, la classe et, si vous voulez, le berger. <b>Valider l'intégration</b> crée sa fiche dans le fichier des fidèles.</li>
+        <li><b>Statistiques</b> : personnes venues, appelées et intégrées, mois par mois.</li>
+      </ol>
+      <div class="duo">
+        <figure><a href="img/14-adnh-nouveaux.jpg" target="_blank"><img src="img/14-adnh-nouveaux.jpg" alt="Liste des nouveaux venus" loading="lazy"></a><figcaption>Les nouveaux venus, avec le nombre d'appels et leur statut.</figcaption></figure>
+        <figure><a href="img/16-integration.jpg" target="_blank"><img src="img/16-integration.jpg" alt="Fiche d'un nouveau : appels et intégration" loading="lazy"></a><figcaption>La fiche d'un nouveau : noter un appel, puis valider l'intégration.</figcaption></figure>
+        <figure><a href="img/17-adnh-appels.jpg" target="_blank"><img src="img/17-adnh-appels.jpg" alt="Appels à faire" loading="lazy"></a><figcaption>Les appels à faire, du plus ancien au plus récent.</figcaption></figure>
+        <figure><a href="img/18-adnh-stats.jpg" target="_blank"><img src="img/18-adnh-stats.jpg" alt="Statistiques ADNH par mois" loading="lazy"></a><figcaption>Les statistiques par mois et le taux d'intégration.</figcaption></figure>
+      </div>
+      <p>Dans la partie <b>Intégration</b>, vous pouvez aussi choisir la <b>cellule</b> du nouveau.</p>
+
+      <h3 id="consentement">Consentement du nouveau venu</h3>
+      <p>Avant d'enregistrer un nouveau venu, demandez-lui s'il accepte que l'église garde ses coordonnées pour le suivre et le contacter, puis cochez la case. Sans elle, l'enregistrement est refusé. La date du consentement est gardée dans sa fiche.</p>
+      <figure class="tel"><a href="img/68-consentement.jpg" target="_blank"><img src="img/68-consentement.jpg" alt="Formulaire d'enregistrement d'un nouveau avec la case de consentement" loading="lazy"></a><figcaption>La case de consentement, obligatoire.</figcaption></figure>
+      <h3 id="bilan-lundi">Bilan du lundi</h3>
+      <p>En haut de <b>ADNH → Statistiques</b>, le bilan de la semaine écoulée (du lundi au dimanche) : nouveaux venus, appels passés et leurs résultats, intégrations, et personnes jamais appelées. Il sert de support à la réunion ADNH du lundi.</p>
+      <figure><a href="img/69-bilan-lundi.jpg" target="_blank"><img src="img/69-bilan-lundi.jpg" alt="Bilan ADNH de la semaine écoulée" loading="lazy"></a><figcaption>Le bilan de la semaine écoulée, au-dessus des chiffres par mois.</figcaption></figure>
+
+      <h3 id="fideles">Fidèles</h3>
+      <p>Le fichier central des membres. Les onglets en haut de chaque menu donnent accès aux sous-menus : <b>Fichier des fidèles</b> et <b>Anniversaires</b>.</p>
+      <ol>
+        <li>Cherchez un fidèle avec le champ <b>Rechercher</b> (nom, téléphone, commune ou quartier), puis appuyez sur Entrée.</li>
+        <li>Cliquez sur un nom pour ouvrir sa fiche, la modifier ou la supprimer. La suppression demande deux clics, pour éviter les erreurs.</li>
+        <li><b>+ Nouveau fidèle</b> ouvre une fiche vide. Seul le nom est obligatoire. Le téléphone se met tout seul au format <code>+225 07 07 12 34 56</code>.</li>
+      </ol>
+      <div class="duo">
+        <figure><a href="img/07-fideles-liste.jpg" target="_blank"><img src="img/07-fideles-liste.jpg" alt="Liste des fidèles" loading="lazy"></a><figcaption>Le fichier des fidèles, avec berger, GC, classe et statut.</figcaption></figure>
+        <figure><a href="img/08-fiche-fidele.jpg" target="_blank"><img src="img/08-fiche-fidele.jpg" alt="Fiche d'un fidèle" loading="lazy"></a><figcaption>La fiche d'un fidèle. Un rôle en lecture seule voit la même fiche, sans pouvoir l'enregistrer.</figcaption></figure>
+      </div>
+
+      <h3 id="matricule">Matricule, filtres et carte de membre</h3>
+      <ul>
+        <li>Chaque fidèle reçoit un <b>matricule</b> (<code>EMCV-00001</code>, <code>EMCV-00002</code>…) dès sa création. Il ne change jamais, même si la fiche est modifiée. Il s'affiche sous le nom, et la recherche le trouve aussi.</li>
+        <li>Au-dessus de la liste, filtrez par <b>statut</b>, par <b>GC</b> ou par <b>commune</b>, puis cliquez sur <b>Filtrer</b>. <b>Effacer</b> revient à la liste complète.</li>
+        <li>En haut de la fiche : le matricule, les départements du fidèle, les dates de création et de dernière modification, et ses dernières présences au culte.</li>
+        <li><b>Carte de membre (PDF)</b> télécharge une carte au format carte bancaire, avec le nom et un QR code du matricule. Imprimez-la et remettez-la au fidèle : elle sert au <a href="#pointage">pointage au culte</a>.</li>
+      </ul>
+      <div class="duo">
+        <figure><a href="img/61-fideles-filtres.jpg" target="_blank"><img src="img/61-fideles-filtres.jpg" alt="Liste des fidèles filtrée par statut, avec le matricule sous chaque nom" loading="lazy"></a><figcaption>La liste filtrée sur les membres. Le matricule est écrit sous chaque nom.</figcaption></figure>
+        <figure><a href="img/62-fiche-matricule.jpg" target="_blank"><img src="img/62-fiche-matricule.jpg" alt="Fiche d'un fidèle avec son matricule et le bouton Carte de membre" loading="lazy"></a><figcaption>Le haut de la fiche : matricule, bouton <b>Carte de membre (PDF)</b>, dates et présences.</figcaption></figure>
+      </div>
+
+      <h3 id="inviter">Inviter un fidèle dans l'espace fidèle</h3>
+      <ol>
+        <li>Ouvrez la fiche du fidèle et cliquez sur <b>Inviter dans l'espace fidèle</b>.</li>
+        <li>Cliquez sur <b>Envoyer par WhatsApp</b> : le message est prêt, avec le lien, pour le numéro de la fiche. <b>Copier le lien</b> sert pour un autre moyen d'envoi.</li>
+        <li>Le lien est valable 7 jours et crée un seul compte. Un nouveau lien annule le précédent. Un fidèle qui a déjà un compte ne peut pas être invité une seconde fois.</li>
+      </ol>
+      <p>Le compte créé a le rôle <b>Fidèle</b>. Il apparaît dans Administration → Utilisateurs avec une adresse technique en <code>@fideles.emcv.local</code>, qui ne reçoit aucun email. Si le fidèle oublie son mot de passe, l'administrateur en génère un nouveau depuis cet écran.</p>
+      <figure><a href="img/72-inviter.jpg" target="_blank"><img src="img/72-inviter.jpg" alt="Fiche d'un fidèle après la création du lien d'invitation" loading="lazy"></a><figcaption>Après le clic : <b>Envoyer par WhatsApp</b> et <b>Copier le lien</b>.</figcaption></figure>
+
+      <h3 id="import">Importer une liste de fidèles</h3>
+      <p>Pour reprendre un fichier existant (Excel, ancien logiciel) sans tout ressaisir. Le sous-menu <b>Importer une liste</b> n'apparaît qu'aux rôles qui modifient les fidèles.</p>
+      <ol>
+        <li>Préparez une première ligne de titres, par exemple : Nom, Prénoms, Sexe, Téléphone, Date de naissance, Commune, Quartier, Statut, Notes. Les titres sont reconnus même sans accents ni majuscules.</li>
+        <li>Dans Excel, sélectionnez le tableau, copiez-le et collez-le dans la zone de texte. Vous pouvez aussi choisir un fichier enregistré au format CSV.</li>
+        <li>Vérifiez l'aperçu : chaque ligne est marquée <b>Prête</b>, en erreur (téléphone incomplet, date illisible, statut inconnu) ou <b>Doublon</b> (même téléphone ou même nom qu'une fiche existante ou qu'une autre ligne).</li>
+        <li>Cliquez sur <b>Importer N fiches</b>. Seules les lignes prêtes sont créées ; corrigez les autres dans votre fichier et recommencez avec elles.</li>
+      </ol>
+      <figure><a href="img/60-import.jpg" target="_blank"><img src="img/60-import.jpg" alt="Aperçu d'un import de fidèles avec lignes prêtes, erreur et doublon" loading="lazy"></a><figcaption>L'aperçu avant import : deux lignes prêtes, un téléphone incomplet, un doublon.</figcaption></figure>
+
+      <h3 id="culte">Jour de culte</h3>
+      <p>Le comptage des présences à chaque culte, l'accueil et le parking.</p>
+      <ol>
+        <li><b>Comptage des présences</b> : <b>+ Saisir un comptage</b> avec le culte, le nombre d'hommes, de femmes, d'enfants et de nouveaux. Le total se calcule seul, et la moyenne des huit derniers cultes s'affiche en haut.</li>
+        <li><b>Accueil et parking</b> : qui tient quel poste (entrée, placement, parking, salle des enfants…), avec son contact et les observations.</li>
+      </ol>
+      <figure><a href="img/28-comptage.jpg" target="_blank"><img src="img/28-comptage.jpg" alt="Comptage des présences" loading="lazy"></a><figcaption>Le comptage des présences. Le dernier culte apparaît aussi sur l'accueil.</figcaption></figure>
+
+      <h3 id="pointage">Pointage par QR code</h3>
+      <p>En plus du comptage global, l'accueil peut enregistrer qui est venu, à l'aide de la carte de membre.</p>
+      <ol>
+        <li>Ouvrez <b>Jour de culte → Pointage par QR</b>, choisissez la date et le culte.</li>
+        <li>Présentez la carte (imprimée, ou affichée sur le téléphone du fidèle dans <b>Ma carte</b>) devant la caméra, ou tapez le matricule (<code>EMCV-00012</code>) et cliquez sur <b>Pointer</b>. Une douchette de lecture de codes fonctionne aussi : elle tape le matricule à votre place.</li>
+        <li>Le nom s'affiche et rejoint la liste des présents. Un fidèle déjà pointé pour ce culte est signalé, il n'est pas compté deux fois.</li>
+      </ol>
+      <p>L'accueil ne voit que le nom de la personne pointée, jamais le reste de sa fiche. Le nombre de pointés apparaît dans la colonne <b>Pointés (QR)</b> du comptage, et chaque présence s'affiche dans la fiche du fidèle.</p>
+      <div class="note or"><b>Caméra</b>La lecture par la caméra ne fonctionne qu'avec Chrome sur Android. Sur iPhone ou sur un autre navigateur, tapez le matricule ou utilisez une douchette.</div>
+      <div class="duo">
+        <figure><a href="img/63-pointage.jpg" target="_blank"><img src="img/63-pointage.jpg" alt="Écran de pointage avec la liste des présents" loading="lazy"></a><figcaption>Le pointage : trois présents enregistrés pour le culte du jour.</figcaption></figure>
+        <figure><a href="img/64-comptage-pointes.jpg" target="_blank"><img src="img/64-comptage-pointes.jpg" alt="Comptage des présences avec la colonne Pointés (QR)" loading="lazy"></a><figcaption>Le comptage, avec la nouvelle colonne <b>Pointés (QR)</b>.</figcaption></figure>
+      </div>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#cellules">Cellules</a>, <a href="#formations">Formations</a>, <a href="#gc">GC</a>, <a href="#programmation">Programmation</a>, <a href="#organigramme">Organigramme</a>.</p>
+    </section>
+
+    <section id="role-resp_gc">
+      <h2><span class="num">09</span>Responsable de GC</h2>
+      <p class="lead">Vous suivez votre groupe de communion : membres, présences et passages de service.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#gc">GC</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#programmation">Programmation</a>, <a href="#organigramme">Organigramme</a>, <a href="#fideles">Fidèles</a>.</div>
+
+      <h3 id="gc">GC (groupes de communion)</h3>
+      <p>Les douze groupes de communion, chacun avec sa tribu et jusqu'à cinq responsables associés. Un responsable de GC ne voit que son GC et ses membres.</p>
+      <ol>
+        <li>Cliquez sur la carte d'un GC pour ouvrir sa fiche : nom, tribu et responsables, à enregistrer avec <b>Enregistrer le GC</b>.</li>
+        <li><b>Présences</b> : choisissez la date, cochez les absents, puis cliquez sur <b>Enregistrer les présences</b>. L'onglet Présences récapitule les derniers relevés.</li>
+        <li><b>Passage de service</b> : en bas de la fiche, ajoutez la date et le service que le GC assure (accueil, placement, nettoyage…).</li>
+      </ol>
+      <figure><a href="img/26-fiche-gc.jpg" target="_blank"><img src="img/26-fiche-gc.jpg" alt="Fiche d'un GC avec tribu, responsables et présences" loading="lazy"></a><figcaption>La fiche d'un GC : tribu, responsables associés, puis le relevé des présences.</figcaption></figure>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#programmation">Programmation</a>, <a href="#organigramme">Organigramme</a>, <a href="#fideles">Fidèles</a>.</p>
+    </section>
+
+    <section id="role-resp_dep">
+      <h2><span class="num">10</span>Responsable de département</h2>
+      <p class="lead">Vous gérez votre département : membres, planning de service et rapports. Vous voyez aussi les objectifs, les projets et l'inventaire qui vous concernent.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#departements">Départements</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#programmation">Programmation</a>, <a href="#supervision">Supervision</a>, <a href="#organigramme">Organigramme</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#projets">Projets</a>, <a href="#patrimoine">Patrimoine</a>.</div>
+
+      <h3 id="departements">Départements</h3>
+      <p>Les services de l'église (accueil, médias, louange, école du dimanche…) et les autres départements. Un responsable de département ne voit que le sien.</p>
+      <ol>
+        <li><b>Services de l'église</b> et <b>Autres départements</b> : cliquez sur un département pour indiquer son responsable, son contact, son jour de réunion, ses membres (un nom par ligne) et ses besoins.</li>
+        <li><b>Planning de service</b> : qui sert à quel poste, à quel culte ; cochez « Présence confirmée » quand la personne a confirmé.</li>
+        <li><b>Rapports</b> : chaque mois, les activités, les résultats, les difficultés et le nombre de membres actifs.</li>
+      </ol>
+      <figure><a href="img/31-departements.jpg" target="_blank"><img src="img/31-departements.jpg" alt="Départements de service" loading="lazy"></a><figcaption>Les services de l'église, avec leur responsable et leurs créneaux à venir.</figcaption></figure>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#programmation">Programmation</a>, <a href="#supervision">Supervision</a>, <a href="#organigramme">Organigramme</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#projets">Projets</a>, <a href="#patrimoine">Patrimoine</a>.</p>
+    </section>
+
+    <section id="role-tresorier">
+      <h2><span class="num">11</span>Trésorier</h2>
+      <p class="lead">Vous saisissez les encaissements et les dépenses, vous suivez le budget et l'inventaire. Ce que vous saisissez est validé par une autre personne.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#evenements">Événements</a>, <a href="#dons">Dîmes et offrandes</a>, <a href="#budget">Budget et dépenses</a>, <a href="#patrimoine">Patrimoine</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#supervision">Supervision</a>, <a href="#statistiques">Statistiques</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#projets">Projets</a>, <a href="#rapports">Rapports</a>, <a href="#fideles">Fidèles</a>, <a href="#culte">Jour de culte</a>.</div>
+
+      <h3 id="dons">Dîmes et offrandes</h3>
+      <ol>
+        <li>Créez d'abord les fonds dans <b>Fonds et campagnes</b> : dîmes, offrandes, une campagne de construction avec son objectif…</li>
+        <li><b>+ Saisir un encaissement</b> : date, fonds, montant en FCFA, moyen (espèces, Orange Money, MTN MoMo, Moov Money, Wave…), et le fidèle s'il s'agit d'un don nominatif. Pour une collecte, laissez le fidèle vide.</li>
+        <li>Une <b>autre personne</b> que celle qui a saisi clique sur <b>Valider</b>. La base refuse que la même personne saisisse et valide.</li>
+        <li>Le <b>Relevé par fidèle</b> liste tous les dons d'une personne.</li>
+      </ol>
+      <figure><a href="img/44-encaissements.jpg" target="_blank"><img src="img/44-encaissements.jpg" alt="Encaissements" loading="lazy"></a><figcaption>Les encaissements : total du mois, part du Mobile Money, encaissements encore à valider.</figcaption></figure>
+
+      <h3 id="recu">Reçus et export Excel</h3>
+      <ul>
+        <li>Sur un encaissement <b>validé</b>, le bouton <b>Reçu</b> télécharge un reçu PDF numéroté à remettre au donateur.</li>
+        <li><b>Exporter (Excel)</b> télécharge la liste affichée (avec la recherche en cours) dans un fichier qui s'ouvre dans Excel. Le même bouton existe dans <b>Budget et dépenses → Dépenses</b>.</li>
+      </ul>
+      <figure><a href="img/66-encaissements-recu.jpg" target="_blank"><img src="img/66-encaissements-recu.jpg" alt="Encaissements avec le bouton Exporter (Excel)" loading="lazy"></a><figcaption>Le bouton <b>Exporter (Excel)</b>, à côté de la saisie d'un encaissement.</figcaption></figure>
+
+      <h3 id="budget">Budget et dépenses</h3>
+      <ol>
+        <li><b>Budget</b> : une ligne par poste et par année, avec ce qui est déjà consommé.</li>
+        <li><b>Dépenses</b> : toute dépense commence à l'état « Demandée ». Une autre personne que celle qui l'a saisie la <b>valide</b> ou la <b>refuse</b>, puis elle est <b>marquée payée</b>. Une dépense peut être rattachée à une ligne de budget et à un projet.</li>
+        <li><b>États financiers</b> : recettes, dépenses et solde, mois par mois.</li>
+      </ol>
+      <div class="note"><b>La règle des quatre yeux</b>Celui qui saisit un encaissement ou une dépense ne peut pas le valider : il faut au moins deux comptes (par exemple le trésorier saisit, le pasteur ou l'administrateur valide). Une fois validée, l'opération ne se modifie plus et ne se supprime plus ; seule une dépense validée peut encore être marquée « payée ».</div>
+      <div class="duo">
+        <figure><a href="img/45-depenses.jpg" target="_blank"><img src="img/45-depenses.jpg" alt="Dépenses à valider" loading="lazy"></a><figcaption>Les dépenses : demandes à valider, validées à payer, déjà payées.</figcaption></figure>
+        <figure><a href="img/46-etats.jpg" target="_blank"><img src="img/46-etats.jpg" alt="États financiers" loading="lazy"></a><figcaption>Les états financiers de l'année.</figcaption></figure>
+      </div>
+
+      <h3 id="rapport-mensuel">Rapport financier mensuel</h3>
+      <p>Dans <b>États financiers</b>, choisissez le mois puis cliquez sur <b>Télécharger en PDF</b>. Le rapport présente la synthèse du mois, les recettes par fonds et par moyen de paiement, les dépenses par poste, puis le détail des opérations validées. Faites-le relire par votre comptable avant de le présenter au conseil.</p>
+      <figure><a href="img/67-rapport-mensuel.jpg" target="_blank"><img src="img/67-rapport-mensuel.jpg" alt="Panneau Rapport mensuel dans les états financiers" loading="lazy"></a><figcaption>Le panneau <b>Rapport mensuel</b>, au-dessus du tableau mois par mois.</figcaption></figure>
+
+      <h3 id="patrimoine">Patrimoine</h3>
+      <p><b>Inventaire</b> : chaque article, sa catégorie, sa quantité, son affectation, son état (Bon, À réparer, Hors service) et sa valeur. <b>Entretien</b> : chaque intervention, son coût et la prochaine échéance, en rouge si elle est dépassée.</p>
+      <figure><a href="img/48-inventaire.jpg" target="_blank"><img src="img/48-inventaire.jpg" alt="Inventaire du patrimoine" loading="lazy"></a><figcaption>L'inventaire, avec la valeur estimée du matériel.</figcaption></figure>
+
+      <h3 id="evenements">Événements</h3>
+      <ol>
+        <li>Programmez d'abord la convention, le séminaire ou la retraite dans la <b>Programmation</b>, avec ses frais d'inscription.</li>
+        <li><b>Inscriptions</b> : inscrivez chaque participant, le montant payé et le moyen de paiement (espèces, Orange Money, MTN MoMo, Moov Money, Wave…), son car et son point de départ.</li>
+        <li><b>Transport</b> : le nombre de passagers par car et par point de départ.</li>
+      </ol>
+      <figure><a href="img/37-inscriptions.jpg" target="_blank"><img src="img/37-inscriptions.jpg" alt="Inscriptions à un événement" loading="lazy"></a><figcaption>Les inscriptions, avec ce qui est payé et ce qui reste à payer.</figcaption></figure>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#supervision">Supervision</a>, <a href="#statistiques">Statistiques</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#projets">Projets</a>, <a href="#rapports">Rapports</a>, <a href="#fideles">Fidèles</a>, <a href="#culte">Jour de culte</a>.</p>
+    </section>
+
+    <section id="role-secretariat">
+      <h2><span class="num">12</span>Secrétariat</h2>
+      <p class="lead">Vous tenez l'agenda, les réunions, les rendez-vous, l'évangélisation et les cérémonies, et vous publiez les annonces.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#adnh">ADNH</a>, <a href="#formations">Formations</a>, <a href="#departements">Départements</a>, <a href="#reunions">Réunions</a>, <a href="#programmation">Programmation</a>, <a href="#organigramme">Organigramme</a>, <a href="#projets">Projets</a>, <a href="#fideles">Fidèles</a>, <a href="#rdv">Rendez-vous pastoraux</a>, <a href="#culte">Jour de culte</a>, <a href="#evenements">Événements</a>, <a href="#evangelisation">Évangélisation</a>, <a href="#ceremonies">Sacrements et cérémonies</a>, <a href="#communication">Communication</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#cellules">Cellules</a>, <a href="#bergers">Bergers</a>, <a href="#gc">GC</a>, <a href="#supervision">Supervision</a>, <a href="#statistiques">Statistiques</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#rapports">Rapports</a>, <a href="#enfants">Enfants</a>, <a href="#patrimoine">Patrimoine</a>.</div>
+
+      <h3 id="evangelisation">Évangélisation</h3>
+      <ol>
+        <li><b>Sorties</b> : notez chaque sortie avec sa date, le lieu, la commune, l'équipe, le nombre de participants et de personnes rencontrées, puis le bilan.</li>
+        <li>Dans le champ des contacts, écrivez une personne par ligne, avec son nom et son numéro.</li>
+        <li><b>Contacts recueillis</b> rassemble les contacts de toutes les sorties. Le bouton <b>Transmettre à l'ADNH</b> crée une fiche « nouveau » pour que l'équipe ADNH appelle la personne. Un contact transmis ne peut pas l'être deux fois.</li>
+      </ol>
+      <figure><a href="img/51-evang-contacts.jpg" target="_blank"><img src="img/51-evang-contacts.jpg" alt="Contacts recueillis pendant les sorties" loading="lazy"></a><figcaption>Les contacts recueillis, chacun avec son bouton pour le transmettre à l'ADNH.</figcaption></figure>
+
+      <h3 id="ceremonies">Sacrements et cérémonies</h3>
+      <p>Un registre en cinq onglets : <b>Baptêmes</b>, <b>Sainte-Cène</b>, <b>Mariages et présentations</b>, <b>Consécrations</b> et <b>Obsèques</b>. <b>+ Ajouter au registre</b> enregistre la date, les personnes concernées, l'officiant et le lieu. La recherche retrouve une personne ou un officiant.</p>
+      <figure><a href="img/52-baptemes.jpg" target="_blank"><img src="img/52-baptemes.jpg" alt="Registre des baptêmes" loading="lazy"></a><figcaption>Le registre des baptêmes : total, nombre de l'année et date du dernier.</figcaption></figure>
+
+      <h3 id="reunions">Réunions</h3>
+      <p>Les comptes rendus des réunions et le suivi des tâches du conseil. Le conseil, le secrétariat, le pasteur et l'administrateur y ont accès.</p>
+      <ol>
+        <li><b>+ Nouvelle réunion</b> : date, instance, objet, participants, puis les points discutés et les décisions, <b>un par ligne</b>.</li>
+        <li><b>Objets et points discutés</b> et <b>Décisions</b> rassemblent ce qui a été dit et décidé, réunion par réunion.</li>
+        <li><b>Tâches du conseil</b> : qui doit faire quoi, et pour quand. Cliquez sur <b>Marquer fait</b> quand c'est fait ; les tâches en retard apparaissent en rouge, et aussi sur l'accueil.</li>
+      </ol>
+      <figure><a href="img/32-taches.jpg" target="_blank"><img src="img/32-taches.jpg" alt="Tâches du conseil" loading="lazy"></a><figcaption>Les tâches du conseil : pas faites, en retard, faites.</figcaption></figure>
+
+      <h3 id="rdv">Rendez-vous pastoraux</h3>
+      <p>Rendez-vous au bureau, visites à domicile ou à l'hôpital, appels. <b>À venir</b> montre ce qui est prévu ; une fois le statut passé à « Fait », le rendez-vous rejoint l'<b>Historique</b>. Les notes pastorales ne sont visibles que par les pasteurs, le secrétariat et l'administrateur.</p>
+      <figure><a href="img/36-rdv.jpg" target="_blank"><img src="img/36-rdv.jpg" alt="Rendez-vous pastoraux" loading="lazy"></a><figcaption>Les rendez-vous à venir.</figcaption></figure>
+
+      <h3 id="projets">Projets</h3>
+      <ol>
+        <li><b>+ Nouveau projet</b> : nom, responsable, dates de début et d'échéance, priorité, statut, budget prévu.</li>
+        <li>Ouvrez le projet pour bâtir son <b>plan d'actions</b> (une action, son responsable, son échéance), puis cliquez sur <b>Marquer fait</b> au fur et à mesure.</li>
+        <li>Notez les décisions et les difficultés dans le <b>journal de suivi</b>. Une note ne se modifie plus après coup.</li>
+        <li>Le <b>Planning</b> montre tous les projets sur l'année. Les <b>Rappels</b> listent les échéances en retard, du jour, à 3 jours et à 7 jours.</li>
+      </ol>
+      <div class="duo">
+        <figure><a href="img/42-fiche-projet.jpg" target="_blank"><img src="img/42-fiche-projet.jpg" alt="Fiche d'un projet avec avancement, budget et plan d'actions" loading="lazy"></a><figcaption>La fiche d'un projet : avancement, budget prévu, dépensé (dépenses validées rattachées au projet) et reste.</figcaption></figure>
+        <figure><a href="img/43-planning.jpg" target="_blank"><img src="img/43-planning.jpg" alt="Planning annuel des projets" loading="lazy"></a><figcaption>Le planning : une barre par projet, un losange par action. La ligne rouge marque aujourd'hui.</figcaption></figure>
+      </div>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#adnh">ADNH</a>, <a href="#formations">Formations</a>, <a href="#departements">Départements</a>, <a href="#programmation">Programmation</a>, <a href="#organigramme">Organigramme</a>, <a href="#fideles">Fidèles</a>, <a href="#culte">Jour de culte</a>, <a href="#evenements">Événements</a>, <a href="#communication">Communication</a>, <a href="#cellules">Cellules</a>, <a href="#bergers">Bergers</a>, <a href="#gc">GC</a>, <a href="#supervision">Supervision</a>, <a href="#statistiques">Statistiques</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#rapports">Rapports</a>, <a href="#enfants">Enfants</a>, <a href="#patrimoine">Patrimoine</a>.</p>
+    </section>
+
+    <section id="role-conseil">
+      <h2><span class="num">13</span>Conseil / anciens</h2>
+      <p class="lead">Vous suivez la marche de l'église : tableaux de bord, statistiques, recommandations et rapports. Vous participez aux réunions et aux projets.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#reunions">Réunions</a>, <a href="#projets">Projets</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#departements">Départements</a>, <a href="#programmation">Programmation</a>, <a href="#supervision">Supervision</a>, <a href="#organigramme">Organigramme</a>, <a href="#statistiques">Statistiques</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#reco">Recommandations</a>, <a href="#rapports">Rapports</a>, <a href="#fideles">Fidèles</a>, <a href="#dons">Dîmes et offrandes</a>, <a href="#budget">Budget et dépenses</a>.</div>
+
+      <h3 id="supervision">Supervision</h3>
+      <p><b>Suivi des départements</b> donne, pour chaque département, son responsable, ses membres, ses créneaux à venir, l'état du rapport du mois et ses objectifs. Dans <b>Rapports des départements</b>, le pasteur ou l'administrateur ouvre un rapport et clique sur <b>Valider le rapport</b> ou <b>Renvoyer à revoir</b>.</p>
+      <figure><a href="img/38-supervision.jpg" target="_blank"><img src="img/38-supervision.jpg" alt="Suivi des départements" loading="lazy"></a><figcaption>Le suivi des départements : un rapport manquant ressort en rouge.</figcaption></figure>
+
+      <h3 id="statistiques">Statistiques</h3>
+      <p>Quatre onglets : <b>Croissance et présence</b>, <b>Intégration et suivi</b>, <b>Formations</b> et <b>Finances</b>. Les chiffres sont calculés par la base à partir des saisies ; ils ne montrent que des totaux, jamais de noms. Le conseil et le trésorier peuvent donc les consulter sans accéder au fichier des fidèles. L'onglet Finances n'apparaît qu'aux comptes qui ont accès aux dîmes et offrandes. Sous chaque graphique, <b>Voir le tableau</b> donne les chiffres exacts.</p>
+      <div class="duo">
+        <figure><a href="img/39-statistiques.jpg" target="_blank"><img src="img/39-statistiques.jpg" alt="Statistiques de croissance et de présence" loading="lazy"></a><figcaption>Croissance et présence : nouveaux venus par mois, présence moyenne, fidèles par statut et par commune.</figcaption></figure>
+        <figure><a href="img/49-stats-finances.jpg" target="_blank"><img src="img/49-stats-finances.jpg" alt="Statistiques financières" loading="lazy"></a><figcaption>Finances : encaissé, dépensé, solde, part du Mobile Money, répartition par fonds et par moyen de paiement.</figcaption></figure>
+      </div>
+
+      <h3 id="reco">Recommandations</h3>
+      <p>L'application lit les chiffres de l'église et propose des conseils, rangés en quatre onglets : <b>Amélioration de la performance</b>, <b>Résoudre les problèmes</b>, <b>Atteindre les objectifs</b> et <b>Propositions d'alternatives</b>. Chaque conseil donne un <b>constat</b>, <b>que faire</b>, une priorité et un lien vers le menu concerné. Exemples : des nouveaux venus jamais appelés après 72 heures, des tâches du conseil en retard, une ligne de budget dépassée. Ces calculs ne citent aucun nom de fidèle. L'analyse rédigée par Claude viendra au passage en production.</p>
+      <figure><a href="img/53-reco.jpg" target="_blank"><img src="img/53-reco.jpg" alt="Recommandations : résoudre les problèmes" loading="lazy"></a><figcaption>Les problèmes à résoudre, les plus urgents en premier.</figcaption></figure>
+
+      <h3 id="rapports">Rapports</h3>
+      <ol>
+        <li>Choisissez un rapport <b>complet</b> ou <b>partiel</b>, puis la période : ce mois-ci, le mois dernier, ce trimestre, cette année, l'année dernière, ou des dates précises (période personnalisée).</li>
+        <li>Pour un rapport partiel, cochez les rubriques voulues : structure de l'église, statistiques et objectifs, projets, finances, recommandations.</li>
+        <li><b>Afficher le rapport</b> le montre à l'écran ; <b>Télécharger en PDF</b> l'enregistre pour l'imprimer ou l'envoyer.</li>
+      </ol>
+      <p>Chaque rubrique n'apparaît que si votre rôle a le droit de la voir : un rapport ne montre jamais plus que ce que vous voyez déjà dans les menus.</p>
+      <figure><a href="img/54-rapport.jpg" target="_blank"><img src="img/54-rapport.jpg" alt="Rapport complet du mois" loading="lazy"></a><figcaption>Un rapport complet du mois, avec ses paramètres en haut.</figcaption></figure>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#reunions">Réunions</a>, <a href="#projets">Projets</a>, <a href="#departements">Départements</a>, <a href="#programmation">Programmation</a>, <a href="#organigramme">Organigramme</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#fideles">Fidèles</a>, <a href="#dons">Dîmes et offrandes</a>, <a href="#budget">Budget et dépenses</a>.</p>
+    </section>
+
+    <section id="role-pasteur">
+      <h2><span class="num">14</span>Pasteur</h2>
+      <p class="lead">Vous avez accès à presque tout. Les finances sont en lecture : le trésorier saisit, vous pouvez valider.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#cellules">Cellules</a>, <a href="#bergers">Bergers</a>, <a href="#adnh">ADNH</a>, <a href="#formations">Formations</a>, <a href="#departements">Départements</a>, <a href="#gc">GC</a>, <a href="#reunions">Réunions</a>, <a href="#programmation">Programmation</a>, <a href="#supervision">Supervision</a>, <a href="#organigramme">Organigramme</a>, <a href="#statistiques">Statistiques</a>, <a href="#projets">Projets</a>, <a href="#reco">Recommandations</a>, <a href="#rapports">Rapports</a>, <a href="#fideles">Fidèles</a>, <a href="#priere">Requêtes de prière</a>, <a href="#enfants">Enfants</a>, <a href="#rdv">Rendez-vous pastoraux</a>, <a href="#culte">Jour de culte</a>, <a href="#evenements">Événements</a>, <a href="#evangelisation">Évangélisation</a>, <a href="#ceremonies">Sacrements et cérémonies</a>, <a href="#communication">Communication</a>, <a href="#patrimoine">Patrimoine</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#dons">Dîmes et offrandes</a>, <a href="#budget">Budget et dépenses</a>.</div>
+
+      <p class="voir">Pour vos autres menus, voir : <a href="#cellules">Cellules</a>, <a href="#bergers">Bergers</a>, <a href="#adnh">ADNH</a>, <a href="#formations">Formations</a>, <a href="#departements">Départements</a>, <a href="#gc">GC</a>, <a href="#reunions">Réunions</a>, <a href="#programmation">Programmation</a>, <a href="#supervision">Supervision</a>, <a href="#organigramme">Organigramme</a>, <a href="#statistiques">Statistiques</a>, <a href="#projets">Projets</a>, <a href="#reco">Recommandations</a>, <a href="#rapports">Rapports</a>, <a href="#fideles">Fidèles</a>, <a href="#priere">Requêtes de prière</a>, <a href="#enfants">Enfants</a>, <a href="#rdv">Rendez-vous pastoraux</a>, <a href="#culte">Jour de culte</a>, <a href="#evenements">Événements</a>, <a href="#evangelisation">Évangélisation</a>, <a href="#ceremonies">Sacrements et cérémonies</a>, <a href="#communication">Communication</a>, <a href="#patrimoine">Patrimoine</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#dons">Dîmes et offrandes</a>, <a href="#budget">Budget et dépenses</a>.</p>
+    </section>
+
+    <section id="role-admin">
+      <h2><span class="num">15</span>Administrateur</h2>
+      <p class="lead">Vous créez les comptes, fixez les objectifs, réglez les paramètres de l'église et voyez toutes les modifications. Vous avez accès à tous les menus.</p>
+      <div class="note"><b>Vos menus</b>Vous modifiez : <a href="#cellules">Cellules</a>, <a href="#bergers">Bergers</a>, <a href="#adnh">ADNH</a>, <a href="#formations">Formations</a>, <a href="#departements">Départements</a>, <a href="#gc">GC</a>, <a href="#reunions">Réunions</a>, <a href="#programmation">Programmation</a>, <a href="#supervision">Supervision</a>, <a href="#organigramme">Organigramme</a>, <a href="#statistiques">Statistiques</a>, <a href="#objectifs">Objectifs à atteindre</a>, <a href="#projets">Projets</a>, <a href="#reco">Recommandations</a>, <a href="#rapports">Rapports</a>, <a href="#fideles">Fidèles</a>, <a href="#priere">Requêtes de prière</a>, <a href="#enfants">Enfants</a>, <a href="#rdv">Rendez-vous pastoraux</a>, <a href="#culte">Jour de culte</a>, <a href="#evenements">Événements</a>, <a href="#evangelisation">Évangélisation</a>, <a href="#ceremonies">Sacrements et cérémonies</a>, <a href="#dons">Dîmes et offrandes</a>, <a href="#budget">Budget et dépenses</a>, <a href="#communication">Communication</a>, <a href="#patrimoine">Patrimoine</a>, <a href="#creer">Administration</a>.<br>Vous consultez : <a href="#connexion">Accueil</a>.</div>
+
+      <h3 id="objectifs">Objectifs à atteindre</h3>
+      <p>Seul l'administrateur fixe les objectifs : un libellé, un but, une cible, une échéance et une mesure. La mesure peut être <b>automatique</b> (nouveaux venus, nouveaux intégrés, fidèles suivis par un berger, présence moyenne, montant encaissé…) ou en <b>saisie manuelle</b>. La base calcule le résultat et le statut : <b>Atteint</b>, <b>En cours</b> ou <b>Non atteint</b>. Un responsable de département voit les objectifs généraux et ceux de son département. L'onglet <b>Résultats</b> les classe par statut.</p>
+      <figure><a href="img/40-objectifs.jpg" target="_blank"><img src="img/40-objectifs.jpg" alt="Objectifs à atteindre avec leur avancement" loading="lazy"></a><figcaption>Les objectifs, leur jauge d'avancement et leur statut.</figcaption></figure>
+
+      <h3 id="parametres">Paramètres de l'église</h3>
+      <p>Dans <b>Administration → Paramètres de l'église</b>, l'administrateur tient à jour le nom complet, le pasteur principal, l'adresse du temple, la commune, le téléphone, l'email et les horaires des cultes. Ces informations figurent en tête des rapports.</p>
+      <figure><a href="img/55-eglise.jpg" target="_blank"><img src="img/55-eglise.jpg" alt="Paramètres de l'église" loading="lazy"></a><figcaption>Les informations de l'église, modifiables par l'administrateur seulement.</figcaption></figure>
+
+      <h3 id="journal">Dernières modifications</h3>
+      <p><b>Administration → Dernières modifications</b> liste les 60 dernières fiches créées ou modifiées, avec la date, le menu et la personne qui l'a fait. Seul l'administrateur y a accès.</p>
+      <figure><a href="img/56-journal.jpg" target="_blank"><img src="img/56-journal.jpg" alt="Dernières modifications" loading="lazy"></a><figcaption>Le journal des modifications. Chaque ligne indique qui a fait la modification et quand.</figcaption></figure>
+
+      <h3 id="creer">Créer un compte</h3>
+      <ol class="etapes">
+        <li><div>Ouvrez <b>Administration → Utilisateurs</b>.</div></li>
+        <li><div>Dans <b>Ajouter une personne</b>, saisissez le nom et l'email, puis choisissez le <b>rôle</b>. Attention : le rôle proposé par défaut est <b>Fidèle</b>, qui ne donne accès qu'à l'Accueil et à la Programmation.</div></li>
+        <li><div>Pour un berger, choisissez aussi sa <b>fiche de berger</b> ; pour un responsable de GC, son <b>GC</b> ; pour un responsable de département, son <b>département</b>. Sans ce rattachement, ils ne voient rien de leur périmètre.</div></li>
+        <li><div>Cliquez sur <b>Créer le compte</b>. Le mot de passe provisoire s'affiche <b>une seule fois</b> : cliquez sur <b>Copier</b>.</div></li>
+        <li><div>Envoyez à la personne l'adresse du site, son email et ce mot de passe, directement à elle (pas dans un groupe partagé). Elle le changera dans Mon profil.</div></li>
+      </ol>
+      <div class="duo">
+        <figure><a href="img/03-admin-utilisateurs.jpg" target="_blank"><img src="img/03-admin-utilisateurs.jpg" alt="Administration, liste des utilisateurs" loading="lazy"></a><figcaption>Le formulaire d'ajout et la liste des comptes, avec rôle, rattachement et état.</figcaption></figure>
+        <figure><a href="img/04-admin-creation.jpg" target="_blank"><img src="img/04-admin-creation.jpg" alt="Mot de passe provisoire affiché après la création" loading="lazy"></a><figcaption>Après la création : le mot de passe provisoire et le bouton Copier.</figcaption></figure>
+      </div>
+
+      <h3 id="roles">Qui voit quoi</h3>
+      <p>Le menu <b>Administration → Rôles et accès</b> montre, pour chaque rôle, les menus qu'il peut consulter et ceux qu'il peut modifier, tels que la base les applique. La partie de chaque rôle dans ce manuel reprend la même liste.</p>
+      <div class="duo">
+        <figure><a href="img/06-admin-roles.jpg" target="_blank"><img src="img/06-admin-roles.jpg" alt="Tableau des rôles et accès" loading="lazy"></a><figcaption><b>Administration → Rôles et accès</b> affiche ce tableau tel que la base l'applique.</figcaption></figure>
+        <figure><a href="img/22-accueil-fidele.jpg" target="_blank"><img src="img/22-accueil-fidele.jpg" alt="Accueil d'un compte Fidèle" loading="lazy"></a><figcaption>Un compte <b>Fidèle</b> voit l'Accueil, la Programmation, les Requêtes de prière et les annonces. Si quelqu'un vous dit « je ne vois rien », c'est presque toujours son rôle qu'il faut changer.</figcaption></figure>
+      </div>
+
+      <h3 id="modifier">Modifier, désactiver, nouveau mot de passe</h3>
+      <ol>
+        <li>Dans <b>Administration → Utilisateurs</b>, cliquez sur le nom de la personne.</li>
+        <li>Changez son rôle, sa fonction ou sa fiche de berger, puis cliquez sur <b>Enregistrer</b>. Le changement s'applique à sa page suivante.</li>
+        <li>Pour retirer l'accès, décochez <b>Compte actif</b>. La personne ne voit plus rien, même si elle était connectée.</li>
+        <li>Mot de passe oublié : <b>Générer un nouveau mot de passe</b>, puis transmettez-le comme à la création.</li>
+        <li>Téléphone perdu par une personne qui a activé la <a href="#double-auth">double authentification</a> : dans sa fenêtre, cliquez sur <b>Retirer (téléphone perdu)</b>. Elle se reconnecte avec son mot de passe et active de nouveau la double authentification.</li>
+      </ol>
+      <figure><a href="img/05-admin-modifier-compte.jpg" target="_blank"><img src="img/05-admin-modifier-compte.jpg" alt="Fenêtre de modification d'un compte" loading="lazy"></a><figcaption>La fenêtre d'un compte : rôle, fonction, fiche de berger, compte actif et nouveau mot de passe.</figcaption></figure>
+      <p class="voir">Pour vos autres menus, voir : <a href="#cellules">Cellules</a>, <a href="#bergers">Bergers</a>, <a href="#adnh">ADNH</a>, <a href="#formations">Formations</a>, <a href="#departements">Départements</a>, <a href="#gc">GC</a>, <a href="#reunions">Réunions</a>, <a href="#programmation">Programmation</a>, <a href="#supervision">Supervision</a>, <a href="#organigramme">Organigramme</a>, <a href="#statistiques">Statistiques</a>, <a href="#projets">Projets</a>, <a href="#reco">Recommandations</a>, <a href="#rapports">Rapports</a>, <a href="#fideles">Fidèles</a>, <a href="#priere">Requêtes de prière</a>, <a href="#enfants">Enfants</a>, <a href="#rdv">Rendez-vous pastoraux</a>, <a href="#culte">Jour de culte</a>, <a href="#evenements">Événements</a>, <a href="#evangelisation">Évangélisation</a>, <a href="#ceremonies">Sacrements et cérémonies</a>, <a href="#dons">Dîmes et offrandes</a>, <a href="#budget">Budget et dépenses</a>, <a href="#communication">Communication</a>, <a href="#patrimoine">Patrimoine</a>.</p>
+    </section>
+
+    <section id="problemes">
+      <h2><span class="num">16</span>En cas de problème</h2>
+      <div class="tw"><table>
+        <thead><tr><th>Ce que vous voyez</th><th>Ce qu'il faut faire</th></tr></thead>
+        <tbody>
+          <tr><td>Une personne ne voit que l'Accueil, la Programmation, les requêtes de prière et les annonces</td><td>Son rôle est « Fidèle » : changez-le dans Administration → Utilisateurs.</td></tr>
+          <tr><td>Un responsable de GC ne voit aucun GC</td><td>Reliez son compte à son GC (Administration → Utilisateurs).</td></tr>
+          <tr><td>Un berger ne voit aucune brebis</td><td>Reliez son compte à sa fiche de berger (même écran).</td></tr>
+          <tr><td>« Identifiant ou mot de passe incorrect »</td><td>Vérifiez l'email (ou le matricule pour un fidèle), ou générez un nouveau mot de passe pour la personne.</td></tr>
+          <tr><td>« La clé secrète Supabase … n'est pas configurée dans Vercel »</td><td>Ajoutez la variable <code>SUPABASE_SERVICE_ROLE_KEY</code> dans Vercel, puis relancez le déploiement.</td></tr>
+          <tr><td>« La clé secrète Supabase configurée dans Vercel est refusée »</td><td>Recopiez la clé avec l'icône de copie (pas à la souris), modifiez la variable, relancez le déploiement.</td></tr>
+          <tr><td>« Ce berger suit déjà 15 brebis. »</td><td>C'est voulu : choisissez un autre berger ou libérez une place.</td></tr>
+          <tr><td>« La validation doit être faite par une autre personne… »</td><td>C'est la règle des quatre yeux : une autre personne valide l'encaissement ou la dépense.</td></tr>
+          <tr><td>Le site ne répond plus après quelques jours sans visite</td><td>Le projet Supabase gratuit s'est mis en veille : relancez-le depuis le tableau de bord Supabase.</td></tr>
+          <tr><td>Une page demande un code à 6 chiffres après le mot de passe</td><td>La double authentification est activée : tapez le code affiché par l'application de votre téléphone.</td></tr>
+          <tr><td>Le code à 6 chiffres est refusé</td><td>Vérifiez que l'heure du téléphone est réglée automatiquement, puis tapez le code suivant. Téléphone perdu : l'administrateur retire la double authentification.</td></tr>
+          <tr><td>« Matricule inconnu »</td><td>Vérifiez le matricule sur la carte (lettres EMCV, tiret, 5 chiffres) ou cherchez le fidèle par son nom dans Fidèles.</td></tr>
+          <tr><td>« … est déjà pointé(e) pour ce culte. »</td><td>C'est voulu : la personne a déjà été comptée.</td></tr>
+          <tr><td>La caméra ne s'ouvre pas au pointage</td><td>Utilisez Chrome sur Android, ou tapez le matricule.</td></tr>
+          <tr><td>« QR expiré ou non valable »</td><td>Le fidèle montre une capture ou une page restée en arrière-plan : qu'il rouvre <b>Ma carte</b>, ou tapez son matricule.</td></tr>
+          <tr><td>« Ce lien n'est plus valable »</td><td>Le lien a déjà servi ou a plus de 7 jours : envoyez une nouvelle invitation depuis la fiche, ou le fidèle se connecte avec son matricule.</td></tr>
+          <tr><td>« Ce fidèle a déjà un compte. »</td><td>Il se connecte avec son matricule. Mot de passe oublié : l'administrateur en génère un nouveau.</td></tr>
+          <tr><td>« Cochez la case de consentement… »</td><td>Demandez l'accord du nouveau venu, cochez la case, puis enregistrez.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.copier').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var t = document.getElementById(b.dataset.cible).textContent;
+    var ok = function () { b.textContent = 'Copiée'; setTimeout(function () { b.textContent = 'Copier la requête'; }, 2000); };
+    try {
+      navigator.clipboard.writeText(t).then(ok, function () { var r = document.createRange(); r.selectNodeContents(document.getElementById(b.dataset.cible)); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Texte sélectionné : Ctrl+C'; });
+    } catch (e) { b.textContent = 'Sélectionnez le texte puis Ctrl+C'; }
+  });
+});
+</script>
+
+</body></html>

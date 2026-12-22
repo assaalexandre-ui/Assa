@@ -32,7 +32,7 @@ export default async function Admin({ params, searchParams }: { params: Promise<
   const libRole = (c: string) => optRoles.find(r => r[0] === c)?.[1] ?? c;
 
   if (sous === 'eglise') {
-    const { data: e } = await supabase.from('eglise').select('id, nom, nom_complet, pasteur, telephone, adresse, commune, email, horaires').single();
+    const { data: e } = await supabase.from('eglise').select('id, nom, nom_complet, pasteur, telephone, adresse, commune, email, horaires, acces_reserve').single();
     const ro = s.droits.admin !== 'w';
     return (
       <>
@@ -48,6 +48,7 @@ export default async function Admin({ params, searchParams }: { params: Promise<
               <Champ k="commune" label="Commune" type="select" options={COMMUNES} v={e?.commune} ro={ro} />
               <Champ k="email" label="Email" type="email" v={e?.email} ro={ro} />
               <Champ k="horaires" label="Horaires des cultes" type="textarea" full v={e?.horaires} ro={ro} />
+              <Champ k="acces_reserve" label="Accès réservé aux administrateurs" hint="Ferme l'application à tous les autres comptes (équipe et fidèles) sans les supprimer. Décochez pour rouvrir." type="check" full v={e?.acces_reserve ? 'on' : ''} ro={ro} />
             </FormAction>
           </div>
         </Panel>

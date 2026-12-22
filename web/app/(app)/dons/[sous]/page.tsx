@@ -10,6 +10,8 @@ import { createClient } from '@/lib/supabase/server';
 import { frDate, fullName, money, today } from '@/lib/format';
 import { MOBILE_MONEY } from '@/lib/entites';
 import { validerDon } from '../actions';
+import { BoutonExport } from '@/components/BoutonExport';
+import { RecuDon } from '@/components/RecuDon';
 
 type Fonds = { id: string; nom: string; type: string; objectif: number | null; fin: string | null; description: string | null };
 type Don = { id: string; date: string; fonds_id: string; montant: number; canal: string; fidele_id: string | null; reference: string | null; statut: string; notes: string | null; cree_par: string | null };
@@ -46,14 +48,14 @@ export default async function Dons({ params, searchParams }: { params: Promise<{
         <Kpis items={[['Ce mois', money(tot)], ['Dont Mobile Money', tot ? Math.round(mm / tot * 100) + ' %' : '—'],
           ['Depuis janvier', money(somme(dons.filter(x => x.date.startsWith(annee))))], ['À valider', dons.filter(x => x.statut !== 'Validé').length, 'par une autre personne']]} />
         {!fonds.length && <div className="banner info">Créez d&apos;abord les fonds (dîme, offrande, construction…) dans « Fonds et campagnes ».</div>}
-        <div className="toolbar"><SearchBox q={sp.q} placeholder="Rechercher un fonds, un fidèle, une référence" /><div className="actions">{w && fonds.length > 0 && <Link className="btn primary" href={`${base}?fiche=nouveau`} scroll={false}>+ Saisir un encaissement</Link>}</div></div>
+        <div className="toolbar"><SearchBox q={sp.q} placeholder="Rechercher un fonds, un fidèle, une référence" /><div className="actions"><BoutonExport fichier={`encaissements-${today()}.csv`} entetes={['Date', 'Fonds', 'Donateur', 'Moyen', 'Référence', 'Montant (FCFA)', 'Statut']} lignes={list.map(x => [x.date, nomFonds(x.fonds_id), nomFidele(x.fidele_id), x.canal, x.reference, Number(x.montant), x.statut])} />{w && fonds.length > 0 && <Link className="btn primary" href={`${base}?fiche=nouveau`} scroll={false}>+ Saisir un encaissement</Link>}</div></div>
         <Panel>{list.length ? (
           <div className="tw"><table><thead><tr><th>Date</th><th>Fonds</th><th>Donateur</th><th>Moyen</th><th className="num">Montant</th><th>Statut</th><th /></tr></thead>
             <tbody>{list.map(x => (
               <tr key={x.id}><td><LienFiche href={`${base}?fiche=${x.id}`}>{frDate(x.date)}</LienFiche></td><td>{nomFonds(x.fonds_id)}</td><td>{nomFidele(x.fidele_id)}</td>
                 <td><Pill c="n">{x.canal}</Pill></td><td className="num"><b>{money(x.montant)}</b></td>
                 <td><Pill c={x.statut === 'Validé' ? 'g' : 'w'}>{x.statut}</Pill></td>
-                <td style={{ textAlign: 'right' }}>{w && x.statut !== 'Validé' && x.cree_par !== s.userId && <BoutonAction action={validerDon.bind(null, x.id)}>Valider</BoutonAction>}</td></tr>
+                <td style={{ textAlign: 'right' }}>{x.statut === 'Validé' && <RecuDon don={{ id: x.id, date: x.date, donateur: nomFidele(x.fidele_id), fonds: nomFonds(x.fonds_id), canal: x.canal, reference: x.reference, montant: money(x.montant) }} />}{w && x.statut !== 'Validé' && x.cree_par !== s.userId && <BoutonAction action={validerDon.bind(null, x.id)}>Valider</BoutonAction>}</td></tr>
             ))}</tbody></table></div>
         ) : <Empty titre="Aucun encaissement" texte="Les dîmes, offrandes et dons saisis apparaîtront ici." />}</Panel>
       </>

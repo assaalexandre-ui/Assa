@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/session';
 import { messageErreur, type Resultat } from '@/lib/erreurs';
 import { phone } from '@/lib/format';
+import { analyser } from '@/lib/import';
 
 const txt = (f: FormData, k: string) => { const v = String(f.get(k) ?? '').trim(); return v === '' ? null : v; };
 const retourSur = (f: FormData) => { const r = String(f.get('retour') ?? '/fideles/liste'); return r.startsWith('/') && !r.startsWith('//') ? r : '/fideles/liste'; };
@@ -43,4 +44,23 @@ export async function supprimerFidele(id: string, retour: string) {
   if (error) return { erreur: messageErreur(error) };
   revalidatePath('/', 'layout');
   redirect(retour.startsWith('/') ? retour : '/fideles/liste');
+}
+
+/** Import en masse : le texte est réanalysé ici (on ne fait pas confiance à l'aperçu) ; seules les lignes sans erreur ni doublon sont créées. */
+export async function importerFideles(texte: string): Promise<Resultat & { crees?: number }> {
+  const s = await getSession();
+  if (!s) return { erreur: 'Votre session a expiré : reconnectez-vous.' };
+  if (s.droits.fideles !== 'w') return { erreur: "Vous n'avez pas le droit de faire cette action." };
+  if (texte.length > 2_000_000) return { erreur: 'Fichier trop lourd : découpez-le en plusieurs parties.' };
+  const supabase = await createClient();
+  const { data: existants, error: e1 } = await supabase.from('fidele').select('nom, prenoms, telephone');
+  if (e1) return { erreur: messageErreur(e1) };
+  const bonnes = analyser(texte, existants ?? []).verdicts.filter(v => !v.erreurs.length && !v.doublon).map(v => ({ ...v.fiche, origine: 'Import' }));
+  if (!bonnes.length) return { erreur: 'Aucune ligne valide à importer.' };
+  for (let i = 0; i < bonnes.length; i += 500) {
+    const { error } = await supabase.from('fidele').insert(bonnes.slice(i, i + 500));
+    if (error) return { erreur: `${messageErreur(error)} (${i} fiches créées avant l'erreur)` };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: true, crees: bonnes.length };
 }

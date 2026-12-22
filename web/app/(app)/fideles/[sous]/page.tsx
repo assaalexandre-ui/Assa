@@ -1,4 +1,6 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { ImportFideles } from '@/components/ImportFideles';
+import { importerFideles } from '../actions';
 import { PageHead } from '@/components/PageHead';
 import { Modal } from '@/components/Modal';
 import { FideleForm } from '@/components/FideleForm';
@@ -13,7 +15,7 @@ type Fidele = { id: string; nom: string; prenoms: string | null; telephone: stri
 
 export default async function Fideles({ params, searchParams }: { params: Promise<{ sous: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { sous } = await params;
-  if (!['liste', 'anniversaires'].includes(sous)) notFound();
+  if (!['liste', 'anniversaires', 'import'].includes(sous)) notFound();
   const sp = await searchParams;
   const s = await requireMenu('fideles');
   const supabase = await createClient();
@@ -26,7 +28,10 @@ export default async function Fideles({ params, searchParams }: { params: Promis
   const retour = q ? `${base}?q=${encodeURIComponent(q)}` : base;
 
   let corps: React.ReactNode;
-  if (sous === 'liste') {
+  if (sous === 'import') {
+    if (!ecrit) redirect('/fideles/liste');
+    corps = <Panel titre="Importer une liste de fidèles"><ImportFideles existants={tous.map(f => ({ nom: f.nom, prenoms: f.prenoms, telephone: f.telephone }))} importer={importerFideles} /></Panel>;
+  } else if (sous === 'liste') {
     const rows = tous.filter(f => !q || [fullName(f), f.telephone, f.commune, f.quartier].join(' ').toLowerCase().includes(q));
     corps = (
       <>

@@ -42,7 +42,7 @@ export const MENUS: MenuDef[] = [
     icone: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3z"/>' },
   { id: 'rapports', t: 'Rapports', section: 'Tableau de bord', vert: false, subs: [['generer', 'Rapport complet ou partiel']],
     icone: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>' },
-  { id: 'fideles', t: 'Fidèles', section: 'Fidèles et pastorale', vert: false, subs: [['liste', 'Fichier des fidèles'], ['anniversaires', 'Anniversaires']],
+  { id: 'fideles', t: 'Fidèles', section: 'Fidèles et pastorale', vert: false, subs: [['liste', 'Fichier des fidèles'], ['anniversaires', 'Anniversaires'], ['import', 'Importer une liste', 'w']],
     icone: '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5M14 14.6c3.4-.6 6.5 1.6 7 5.4"/>' },
   { id: 'priere', t: 'Requêtes de prière', section: 'Fidèles et pastorale', vert: false, subs: [['requetes', 'Requêtes'], ['temoignages', 'Témoignages']],
     icone: '<path d="M12 3v18M7 8h10"/>' },

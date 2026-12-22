@@ -80,7 +80,7 @@ export async function enregistrerEglise(_: Resultat, f: FormData): Promise<Resul
   const supabase = await createClient();
   const { data, error } = await supabase.from('eglise').update({
     nom_complet: t('nom_complet'), pasteur: t('pasteur'), telephone: tel ? phone(tel) : null, adresse: t('adresse'),
-    commune: t('commune'), email, horaires: t('horaires'),
+    commune: t('commune'), email, horaires: t('horaires'), acces_reserve: f.get('acces_reserve') === 'on',
   }).eq('id', String(f.get('id'))).select('id');
   if (error) return { erreur: messageErreur(error) };
   if (!data?.length) return { erreur: "Vous n'avez pas le droit de modifier les informations de l'église." };

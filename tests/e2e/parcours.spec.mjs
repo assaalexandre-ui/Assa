@@ -302,6 +302,14 @@ try {
   assert.equal(await page.getByText('Deux nouveaux chants par mois').count(), 0);
   assert.equal(await page.getByRole('link', { name: '+ Fixer un objectif' }).count(), 0);
 
+  etape('accès réservé : application fermée aux comptes non administrateurs, puis rouverte');
+  await admin.from('eglise').update({ acces_reserve: true }).neq('id', '00000000-0000-0000-0000-000000000000');
+  await page.goto(BASE + '/objectifs/objectifs'); await page.waitForURL(BASE + '/connexion');
+  await page.fill('#email', 'respdep@e2e.local'); await page.fill('#password', mdpDep); await page.click('button[type=submit]');
+  await page.getByText(/application est fermée/).waitFor();
+  await admin.from('eglise').update({ acces_reserve: false }).neq('id', '00000000-0000-0000-0000-000000000000');
+  await connexion('respdep@e2e.local', mdpDep);
+
   etape('itération 4 : double authentification activée, code exigé à la connexion, base fermée sans code');
   // Code TOTP (RFC 6238) calculé comme le fait une application d'authentification.
   const totp = secret => {

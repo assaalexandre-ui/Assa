@@ -22,6 +22,11 @@ export async function seConnecter(_: EtatConnexion, form: FormData): Promise<Eta
     await supabase.auth.signOut();
     return { erreur: "Ce compte est désactivé ou n'a pas encore d'accès. Adressez-vous à l'administration de l'église." };
   }
+  const { data: eglise } = await supabase.rpc('mon_eglise');
+  if (!eglise) {
+    await supabase.auth.signOut();
+    return { erreur: "L'application est fermée pour le moment. Adressez-vous à l'administration de l'église." };
+  }
   redirect('/');
 }
 

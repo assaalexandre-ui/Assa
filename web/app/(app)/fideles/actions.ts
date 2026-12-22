@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/session';
 import { messageErreur, type Resultat } from '@/lib/erreurs';
@@ -63,4 +64,15 @@ export async function importerFideles(texte: string): Promise<Resultat & { crees
   }
   revalidatePath('/', 'layout');
   return { ok: true, crees: bonnes.length };
+}
+
+/** Lien personnel (7 jours, un seul usage) pour que le fidèle crée son compte. */
+export async function inviterFidele(id: string): Promise<{ lien?: string; erreur?: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('inviter_fidele', { p_fidele: id });
+  if (error) return { erreur: messageErreur(error) };
+  const h = await headers();
+  const hote = h.get('x-forwarded-host') ?? h.get('host');
+  const proto = h.get('x-forwarded-proto') ?? 'https';
+  return { lien: `${proto}://${hote}/connexion/invitation/${data}` };
 }

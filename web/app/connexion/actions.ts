@@ -4,13 +4,19 @@ import { createClient } from '@/lib/supabase/server';
 
 export type EtatConnexion = { erreur?: string };
 
+/** Les fidèles se connectent avec leur matricule : il correspond à cette adresse technique. */
+export async function emailFidele(matricule: string) {
+  return matricule.trim().toLowerCase() + '@fideles.emcv.local';
+}
+
 export async function seConnecter(_: EtatConnexion, form: FormData): Promise<EtatConnexion> {
-  const email = String(form.get('email') ?? '').trim();
+  const saisie = String(form.get('email') ?? '').trim();
+  const email = /^EMCV-\d+$/i.test(saisie) ? await emailFidele(saisie) : saisie;
   const password = String(form.get('password') ?? '');
-  if (!email || !password) return { erreur: 'Saisissez votre email et votre mot de passe.' };
+  if (!email || !password) return { erreur: 'Saisissez votre email (ou matricule) et votre mot de passe.' };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error || !data.user) return { erreur: 'Email ou mot de passe incorrect.' };
+  if (error || !data.user) return { erreur: 'Identifiant ou mot de passe incorrect.' };
   const { data: profil } = await supabase.from('profil').select('actif').eq('id', data.user.id).maybeSingle();
   if (!profil || !profil.actif) {
     await supabase.auth.signOut();

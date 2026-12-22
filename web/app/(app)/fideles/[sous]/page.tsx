@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { ImportFideles } from '@/components/ImportFideles';
 import { CarteMembre } from '@/components/CarteMembre';
+import { InviterFidele } from '@/components/InviterFidele';
 import { importerFideles } from '../actions';
 import { PageHead } from '@/components/PageHead';
 import { Modal } from '@/components/Modal';
@@ -118,6 +119,7 @@ export default async function Fideles({ params, searchParams }: { params: Promis
           <span className="mono">{fiche.matricule}</span>
           {sesDeps.map(d => <Pill key={d} c="a">{d}</Pill>)}
           <CarteMembre nom={fullName(fiche)} matricule={String(fiche.matricule)} statut={fiche.statut} gc={libelle(refs.gc, fiche.gc_id).split(' · ')[0].replace('—', '')} />
+          {ecrit && <InviterFidele id={String(fiche.id)} prenom={String(fiche.prenoms ?? fiche.nom).split(' ')[0]} telephone={fiche.telephone ? String(fiche.telephone) : null} />}
         </div>
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           Fiche créée le {frDate(String(fiche.cree_le))}{fiche.origine ? ` (${fiche.origine})` : ''}, modifiée le {frDate(String(fiche.maj_le))}.

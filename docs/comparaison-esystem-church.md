@@ -13,7 +13,7 @@ Bergers, GC, ADNH, Cellules, Formations, Réunions, Objectifs/Projets/Recommanda
 | 3 | Présence par QR au culte : l'accueil scanne la carte de membre (doublon refusé), total à côté du comptage, dernières présences sur la fiche (visibles du berger) | fait le 22 déc. (QR renouvelé toutes les 30 s : avec l'espace fidèle) |
 | 4 | Sécurité : double authentification, sauvegarde chiffrée, périmètres par responsable | double authentification faite le 22 déc. ; sauvegarde : plus tard |
 | 5 | Finances : reçus, pièces justificatives, exports PDF/Excel, rapport mensuel (modèle SYCEBNL) | reçus, exports Excel et rapport mensuel faits le 22 déc. ; pièces justificatives (stockage) et plan comptable SYCEBNL : plus tard |
-| 6 | Espace fidèle : application téléphone, notifications, rendez-vous demandés par le fidèle | à faire |
+| 6 | Espace fidèle : application téléphone, notifications, rendez-vous demandés par le fidèle | première version le 23 déc. : compte par lien d'invitation (WhatsApp), connexion par matricule, carte avec QR renouvelé toutes les 30 s, application installable ; notifications, fiche, dons et demandes : plus tard |
 | 7 | Enseignements et médias, puis personnel et paie | à faire |
 | 8 | Plus tard : projection hors ligne, paiements en ligne, transferts entre églises | plus tard |
 

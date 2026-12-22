@@ -50,7 +50,7 @@ export const MENUS: MenuDef[] = [
     icone: '<circle cx="12" cy="6.5" r="2.8"/><path d="M8 21v-5l-2-4 6 1 6-1-2 4v5"/>' },
   { id: 'rdv', t: 'Rendez-vous pastoraux', section: 'Fidèles et pastorale', vert: false, subs: [['avenir', 'À venir'], ['historique', 'Historique']],
     icone: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/>' },
-  { id: 'culte', t: 'Jour de culte', section: 'Cultes et activités', vert: false, subs: [['comptage', 'Comptage des présences'], ['accueil', 'Accueil et parking']],
+  { id: 'culte', t: 'Jour de culte', section: 'Cultes et activités', vert: false, subs: [['comptage', 'Comptage des présences'], ['presence', 'Pointage par QR'], ['accueil', 'Accueil et parking']],
     icone: '<path d="M12 3v5M9.5 5.5h5"/><path d="M5 21V12l7-4 7 4v9"/><path d="M10 21v-4h4v4"/>' },
   { id: 'evenements', t: 'Événements', section: 'Cultes et activités', vert: false, subs: [['inscriptions', 'Inscriptions'], ['transport', 'Transport']],
     icone: '<path d="M4 20l3-12 10 5z"/><path d="M14 4l1 2M19 6l-2 1M20 11h-2"/>' },

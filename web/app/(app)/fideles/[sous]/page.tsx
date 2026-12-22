@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { ImportFideles } from '@/components/ImportFideles';
+import { CarteMembre } from '@/components/CarteMembre';
 import { importerFideles } from '../actions';
 import { PageHead } from '@/components/PageHead';
 import { Modal } from '@/components/Modal';
@@ -7,7 +8,7 @@ import { FideleForm } from '@/components/FideleForm';
 import { Empty, LienFiche, Panel, Pill, SearchBox } from '@/components/ui';
 import { requireMenu } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
-import { chargerRefs, libelle } from '@/lib/ref';
+import { chargerRefs, COMMUNES, libelle, STATUTS } from '@/lib/ref';
 import { COLONNES_FIDELE, peutModifierFidele, refsFormulaire } from '@/lib/fideles';
 import { frDate, fullName, today } from '@/lib/format';
 
@@ -24,19 +25,35 @@ export default async function Fideles({ params, searchParams }: { params: Promis
   const ecrit = s.droits.fideles === 'w';
   const base = `/fideles/${sous}`;
   const q = (sp.q ?? '').trim().toLowerCase();
-  const avecQ = (extra: string) => `${base}?${new URLSearchParams({ ...(q ? { q } : {}), ...Object.fromEntries(new URLSearchParams(extra)) })}`;
-  const retour = q ? `${base}?q=${encodeURIComponent(q)}` : base;
+  const garde = Object.fromEntries(['q', 'statut', 'gc', 'commune'].filter(k => sp[k]).map(k => [k, String(sp[k])]));
+  const avecQ = (extra: string) => `${base}?${new URLSearchParams({ ...garde, ...Object.fromEntries(new URLSearchParams(extra)) })}`;
+  const retour = Object.keys(garde).length ? `${base}?${new URLSearchParams(garde)}` : base;
 
   let corps: React.ReactNode;
   if (sous === 'import') {
     if (!ecrit) redirect('/fideles/liste');
     corps = <Panel titre="Importer une liste de fidèles"><ImportFideles existants={tous.map(f => ({ nom: f.nom, prenoms: f.prenoms, telephone: f.telephone }))} importer={importerFideles} /></Panel>;
   } else if (sous === 'liste') {
-    const rows = tous.filter(f => !q || [fullName(f), f.telephone, f.commune, f.quartier].join(' ').toLowerCase().includes(q));
+    const fs = sp.statut ?? '', fg = sp.gc ?? '', fc = sp.commune ?? '';
+    const rows = tous.filter(f => (!q || [fullName(f), f.telephone, f.commune, f.quartier, f.matricule].join(' ').toLowerCase().includes(q))
+      && (!fs || f.statut === fs) && (!fg || f.gc_id === fg) && (!fc || f.commune === fc));
+    const filtre = (nom: string, val: string, opts: [string, string][], tout: string) => (
+      <label><span className="sr-only">{tout}</span>
+        <select name={nom} defaultValue={val}><option value="">{tout}</option>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      </label>
+    );
     corps = (
       <>
         <div className="toolbar">
-          <SearchBox q={sp.q} placeholder="Rechercher" />
+          <SearchBox q={sp.q} placeholder="Rechercher (nom, téléphone, matricule)" cache={{ ...(fs ? { statut: fs } : {}), ...(fg ? { gc: fg } : {}), ...(fc ? { commune: fc } : {}) }} />
+          <form className="actions" style={{ gap: 8 }}>
+            {q && <input type="hidden" name="q" value={q} />}
+            {filtre('statut', fs, STATUTS.map(x => [x, x]), 'Tous les statuts')}
+            {filtre('gc', fg, refs.gc.map(([v, l]) => [v, l.split(' · ')[0]]), 'Tous les GC')}
+            {filtre('commune', fc, COMMUNES.map(x => [x, x]), 'Toutes les communes')}
+            <button className="btn" type="submit">Filtrer</button>
+            {(fs || fg || fc) && <a className="btn" href={base}>Effacer</a>}
+          </form>
           <div className="actions">{ecrit && <a className="btn primary" href={avecQ('fiche=nouveau')}>+ Nouveau fidèle</a>}</div>
         </div>
         <Panel>
@@ -45,7 +62,7 @@ export default async function Fideles({ params, searchParams }: { params: Promis
               <thead><tr><th>Nom et prénoms</th><th>Contact</th><th>Commune</th><th>Berger</th><th>Cellule</th><th>GC</th><th>Classe</th><th>Statut</th></tr></thead>
               <tbody>{rows.map(f => (
                 <tr key={f.id}>
-                  <td><LienFiche href={avecQ('fiche=' + f.id)}>{fullName(f)}</LienFiche></td>
+                  <td><LienFiche href={avecQ('fiche=' + f.id)}>{fullName(f)}</LienFiche><div className="muted mono" style={{ fontSize: 12 }}>{f.matricule}</div></td>
                   <td className="mono">{f.telephone || '—'}</td>
                   <td>{[f.commune, f.quartier].filter(Boolean).join(', ') || '—'}</td>
                   <td>{f.berger_id ? refs.noms[f.berger_id] ?? '—' : '—'}</td>
@@ -87,13 +104,35 @@ export default async function Fideles({ params, searchParams }: { params: Promis
   const fiche = ficheId && ficheId !== 'nouveau' ? tous.find(f => f.id === ficheId) ?? null : null;
   const ouvrir = ficheId === 'nouveau' ? ecrit : !!fiche;
   const modifiable = ficheId === 'nouveau' ? ecrit : peutModifierFidele(s, fiche);
+  let entete: React.ReactNode = null;
+  if (fiche) {
+    const [{ data: deps }, { data: pres }] = await Promise.all([
+      supabase.from('departement').select('nom, membres'),
+      supabase.from('presence_culte').select('date, culte').eq('fidele_id', fiche.id).order('date', { ascending: false }).limit(5),
+    ]);
+    const nomF = fullName(fiche).toLowerCase();
+    const sesDeps = (deps ?? []).filter(d => (d.membres as string[]).some(m => m.trim().toLowerCase() === nomF)).map(d => d.nom as string);
+    entete = (
+      <div style={{ display: 'grid', gap: 8 }}>
+        <div className="actions" style={{ alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span className="mono">{fiche.matricule}</span>
+          {sesDeps.map(d => <Pill key={d} c="a">{d}</Pill>)}
+          <CarteMembre nom={fullName(fiche)} matricule={String(fiche.matricule)} statut={fiche.statut} gc={libelle(refs.gc, fiche.gc_id).split(' · ')[0].replace('—', '')} />
+        </div>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          Fiche créée le {frDate(String(fiche.cree_le))}{fiche.origine ? ` (${fiche.origine})` : ''}, modifiée le {frDate(String(fiche.maj_le))}.
+          {' '}{pres?.length ? `Dernières présences au culte : ${pres.map(p => frDate(p.date)).join(', ')}.` : 'Aucune présence au culte pointée.'}
+        </p>
+      </div>
+    );
+  }
   return (
     <>
       <PageHead id="fideles" sous={sous} />
       {corps}
       {ouvrir && (
         <Modal titre={fiche ? fullName(fiche) : 'Nouveau fidèle'} retour={retour}>
-          <FideleForm fiche={fiche} refs={refsFormulaire(refs)} ro={!modifiable} choixBerger={ecrit && s.profil.role_code !== 'berger'} suppression={ecrit} retour={retour} />
+          <FideleForm fiche={fiche} refs={refsFormulaire(refs)} ro={!modifiable} choixBerger={ecrit && s.profil.role_code !== 'berger'} suppression={ecrit} retour={retour} entete={entete} />
         </Modal>
       )}
     </>

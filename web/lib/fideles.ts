@@ -2,7 +2,7 @@ import 'server-only';
 import type { Session } from './session';
 import { COMMUNES, STATUTS, type Refs } from './ref';
 
-export const COLONNES_FIDELE = 'id, nom, prenoms, sexe, date_naissance, telephone, commune, quartier, statut, berger_id, gc_id, classe, cellule_id, notes, origine';
+export const COLONNES_FIDELE = 'id, nom, prenoms, sexe, date_naissance, telephone, commune, quartier, statut, berger_id, gc_id, classe, cellule_id, notes, origine, matricule, cree_le, maj_le';
 
 /** Qui peut modifier une fiche : droit d'écriture sur Fidèles, ou le berger de cette brebis (droit Bergers). */
 export function peutModifierFidele(s: Session, f: { berger_id: string | null } | null): boolean {

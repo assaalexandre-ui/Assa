@@ -9,14 +9,15 @@ import type { Resultat } from '@/lib/erreurs';
 type Opt = [string, string];
 export type FicheFidele = Record<string, string | number | null>;
 
-export function FideleForm({ fiche, refs, ro, choixBerger, suppression, retour }: {
+export function FideleForm({ fiche, refs, ro, choixBerger, suppression, retour, entete }: {
   fiche: FicheFidele | null; refs: { gc: Opt[]; classes: Opt[]; bergers: Opt[]; cellules: Opt[]; communes: string[]; statuts: string[] };
-  ro: boolean; choixBerger: boolean; suppression: boolean; retour: string;
+  ro: boolean; choixBerger: boolean; suppression: boolean; retour: string; entete?: React.ReactNode;
 }) {
   const [etat, action, enCours] = useActionState<Resultat, FormData>(enregistrerFidele, {});
   const v = fiche ?? { statut: 'Membre' };
   return (
     <>
+      {entete}
       {ro && <p className="banner info" style={{ margin: 0 }}>Consultation seule : votre rôle ne permet pas de modifier cette fiche.</p>}
       <form id="mform" className="form" action={action} noValidate>
         <input type="hidden" name="id" value={fiche?.id ?? ''} />

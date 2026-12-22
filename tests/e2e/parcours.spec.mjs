@@ -89,6 +89,23 @@ try {
   const { count: resteChorale } = await admin.from('role').select('code', { count: 'exact', head: true }).eq('code', 'chorale_e2e');
   assert.equal(resteChorale, 0, 'le rôle a été supprimé');
 
+  etape("itérations 1 à 3 : import de 2 fidèles (1 doublon ignoré), matricule, pointage par QR");
+  await page.goto(BASE + '/fideles/import');
+  await page.fill('textarea', 'Nom\tPrénoms\tTéléphone\nImportE2E\tAwa\t0707000001\nImportE2E\tAwa\t\nImportE2E\tBen\t');
+  await page.getByRole('button', { name: 'Importer 2 fiches' }).click();
+  await page.getByText('2 fiche(s) créée(s).').waitFor({ timeout: 10000 });
+  const { data: imp } = await admin.from('fidele').select('id, matricule, origine').eq('nom', 'ImportE2E').order('prenoms');
+  assert.equal(imp?.length, 2); assert.match(imp[0].matricule, /^EMCV-\d{5}$/); assert.equal(imp[0].origine, 'Import');
+  await page.goto(BASE + '/fideles/liste?fiche=' + imp[0].id);
+  await page.getByRole('button', { name: 'Carte de membre (PDF)' }).waitFor();
+  await page.goto(BASE + '/culte/presence');
+  await page.fill('input[placeholder^="Matricule"]', imp[0].matricule.toLowerCase());
+  await page.getByRole('button', { name: 'Pointer' }).click();
+  await page.getByText('ImportE2E Awa : présence enregistrée.').waitFor({ timeout: 10000 });
+  await page.fill('input[placeholder^="Matricule"]', imp[0].matricule);
+  await page.getByRole('button', { name: 'Pointer' }).click();
+  await page.getByText(/déjà pointé/).waitFor({ timeout: 10000 });
+
   etape("lot 2 : saisie d'un comptage au jour de culte");
   await page.goto(BASE + '/culte/comptage?fiche=nouveau');
   await page.fill('#f-hommes', '301'); await page.fill('#f-femmes', '402'); await page.fill('#f-enfants', '103');

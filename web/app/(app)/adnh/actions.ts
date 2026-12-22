@@ -14,6 +14,9 @@ export async function enregistrerNouveau(_: Resultat, f: FormData): Promise<Resu
   const fiche = { date_venue: txt(f, 'date_venue'), nom: txt(f, 'nom'), contact: txt(f, 'contact') ? phone(txt(f, 'contact')) : null, commune: txt(f, 'commune') };
   const manque = [!fiche.date_venue && 'Date de venue', !fiche.nom && 'Nom et prénoms'].filter(Boolean);
   if (manque.length) return { erreur: 'Champ obligatoire : ' + manque.join(', ') + '.' };
+  // Loi n° 2013-450 : on n'enregistre pas un nouveau venu sans son accord.
+  if (!id && !f.get('consentement')) return { erreur: "Cochez la case de consentement : la personne doit accepter l'enregistrement de ses informations." };
+  if (f.get('consentement')) Object.assign(fiche, { consentement_le: new Date().toISOString() });
   const supabase = await createClient();
   const { data, error } = id ? await supabase.from('nouveau').update(fiche).eq('id', id).select('id') : await supabase.from('nouveau').insert(fiche).select('id');
   if (error) return { erreur: messageErreur(error) };

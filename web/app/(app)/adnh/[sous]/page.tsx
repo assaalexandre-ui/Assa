@@ -11,11 +11,11 @@ import { requireMenu } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import { chargerRefs, COMMUNES, libelle, RESULTATS_APPEL, type Refs } from '@/lib/ref';
 import { frDate, frMonth, today } from '@/lib/format';
-import { statsParMois } from '@/lib/adnh';
+import { semaineEcoulee, statsParMois } from '@/lib/adnh';
 import { enregistrerNouveau, noterAppel, supprimerNouveau } from '../actions';
 
 type Appel = { id: string; date: string; resultat: string; note: string | null };
-type Nouveau = { id: string; date_venue: string; nom: string; contact: string | null; commune: string | null; statut: string; gc_id: string | null; classe: number | null; berger_id: string | null; cellule_id: string | null; appel: Appel[] };
+type Nouveau = { id: string; date_venue: string; nom: string; contact: string | null; commune: string | null; statut: string; gc_id: string | null; classe: number | null; berger_id: string | null; cellule_id: string | null; consentement_le: string | null; appel: Appel[] };
 
 export default async function Adnh({ params, searchParams }: { params: Promise<{ sous: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { sous } = await params;
@@ -25,7 +25,7 @@ export default async function Adnh({ params, searchParams }: { params: Promise<{
   const w = s.droits.adnh === 'w';
   const supabase = await createClient();
   const [{ data }, refs] = await Promise.all([
-    supabase.from('nouveau').select('id, date_venue, nom, contact, commune, statut, gc_id, classe, berger_id, cellule_id, appel(id, date, resultat, note)').order('date_venue', { ascending: false }),
+    supabase.from('nouveau').select('id, date_venue, nom, contact, commune, statut, gc_id, classe, berger_id, cellule_id, consentement_le, appel(id, date, resultat, note)').order('date_venue', { ascending: false }),
     chargerRefs(),
   ]);
   const tous = (data ?? []) as Nouveau[];
@@ -89,7 +89,16 @@ export default async function Adnh({ params, searchParams }: { params: Promise<{
   } else {
     const st = statsParMois(tous.map(n => ({ date_venue: n.date_venue, statut: n.statut, appels: n.appel.length })));
     const max = Math.max(1, ...st.map(l => l.venus));
-    corps = (
+    const [du, au] = semaineEcoulee(today());
+    const venus = tous.filter(n => n.date_venue >= du && n.date_venue <= au);
+    const appels = tous.flatMap(n => n.appel.filter(a => a.date >= du && a.date <= au));
+    const sansAppel = tous.filter(n => n.statut === 'en suivi' && !n.appel.length);
+    const parResultat = RESULTATS_APPEL.map(r => `${r} : ${appels.filter(a => a.resultat === r).length}`).join(' · ');
+    corps = (<>
+      <Panel titre={`Bilan du lundi : semaine du ${frDate(du)} au ${frDate(au)}`}>
+        <Kpis items={[['Nouveaux venus', venus.length], ['Appels passés', appels.length, parResultat], ['Intégrés cette semaine', venus.filter(n => n.statut === 'intégré').length], ['Encore jamais appelés', sansAppel.length, 'tous les nouveaux en suivi']]} />
+        {venus.length > 0 && <p style={{ margin: 0, padding: '0 14px 14px' }}>Venus : {venus.map(n => n.nom).join(', ')}.</p>}
+      </Panel>
       <Panel titre="Par mois">
         {st.length ? (
           <div className="tw"><table>
@@ -102,6 +111,7 @@ export default async function Adnh({ params, searchParams }: { params: Promise<{
           </table></div>
         ) : <Empty titre="Pas encore de données" texte="Les statistiques apparaissent dès les premiers nouveaux enregistrés." />}
       </Panel>
+    </>
     );
   }
 
@@ -124,6 +134,9 @@ function formNouveau(n: Nouveau | null, retour: string) {
       <Champ k="nom" label="Nom et prénoms" req v={n?.nom} />
       <Champ k="contact" label="Contact" type="tel" v={n?.contact} />
       <Champ k="commune" label="Commune" type="select" options={COMMUNES} v={n?.commune} />
+      {n?.consentement_le
+        ? <p className="muted full" style={{ margin: 0, fontSize: 13 }}>Consentement donné le {frDate(n.consentement_le)}.</p>
+        : <div className="field full"><label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontWeight: 500, color: 'var(--ink)' }}><input type="checkbox" name="consentement" style={{ width: 18, height: 18, minHeight: 0, marginTop: 2 }} /> La personne accepte que l&apos;église enregistre ses informations pour la suivre et la contacter.</label></div>}
     </FormAction>
   );
 }

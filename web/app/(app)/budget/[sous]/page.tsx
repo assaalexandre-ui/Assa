@@ -9,6 +9,9 @@ import { requireMenu } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import { frDate, frMonth, money, today } from '@/lib/format';
 import { statuerDepense } from '../actions';
+import { BoutonExport } from '@/components/BoutonExport';
+import { BoutonPdf } from '@/components/BoutonPdf';
+import type { Rapport } from '@/lib/rapport';
 
 type Ligne = { id: string; annee: number; poste: string; departement_id: string | null; montant: number };
 type Depense = { id: string; date: string; objet: string; montant: number; ligne_budget_id: string | null; projet_id: string | null; demandeur: string | null; beneficiaire: string | null;
@@ -25,16 +28,17 @@ export default async function Budget({ params, searchParams }: { params: Promise
   const s = await requireMenu('budget');
   const w = s.droits.budget === 'w';
   const supabase = await createClient();
-  const [{ data: l }, { data: d }, { data: r }, { data: dep }, { data: pr }] = await Promise.all([
+  const [{ data: l }, { data: d }, { data: r }, { data: fo }, { data: dep }, { data: pr }] = await Promise.all([
     supabase.from('ligne_budget').select('id, annee, poste, departement_id, montant').order('poste'),
     supabase.from('depense').select('id, date, objet, montant, ligne_budget_id, projet_id, demandeur, beneficiaire, canal, statut, notes, cree_par').order('date', { ascending: false }),
-    s.droits.dons ? supabase.from('don').select('date, montant') : Promise.resolve({ data: [] }),
+    s.droits.dons ? supabase.from('don').select('date, montant, fonds_id, canal') : Promise.resolve({ data: [] }),
+    s.droits.dons ? supabase.from('fonds').select('id, nom') : Promise.resolve({ data: [] }),
     supabase.from('departement').select('id, nom').order('ordre'),
     supabase.from('projet').select('id, nom').order('nom'),
   ]);
   const lignes = ((l ?? []) as Ligne[]).map(x => ({ ...x, montant: Number(x.montant) }));
   const depenses = ((d ?? []) as Depense[]).map(x => ({ ...x, montant: Number(x.montant) }));
-  const recettes = ((r ?? []) as { date: string; montant: number }[]).map(x => ({ ...x, montant: Number(x.montant) }));
+  const recettes = ((r ?? []) as { date: string; montant: number; fonds_id: string; canal: string }[]).map(x => ({ ...x, montant: Number(x.montant) }));
   const deps = (dep ?? []) as { id: string; nom: string }[], projets = (pr ?? []) as { id: string; nom: string }[];
   const auj = today(), annee = auj.slice(0, 4);
   const base = `/budget/${sous}`;
@@ -72,7 +76,7 @@ export default async function Budget({ params, searchParams }: { params: Promise
       <>
         <Kpis items={[['Demandes à valider', depenses.filter(x => x.statut === 'Demandée').length, 'par une autre personne'], ['Validées à payer', depenses.filter(x => x.statut === 'Validée').length],
           ['Payé cette année', money(somme(depenses.filter(x => x.statut === 'Payée' && x.date.startsWith(annee))))]]} />
-        <div className="toolbar"><SearchBox q={sp.q} placeholder="Rechercher une dépense" /><div className="actions">{w && <Link className="btn primary" href={`${base}?fiche=nouveau`} scroll={false}>+ Nouvelle dépense</Link>}</div></div>
+        <div className="toolbar"><SearchBox q={sp.q} placeholder="Rechercher une dépense" /><div className="actions"><BoutonExport fichier={`depenses-${auj}.csv`} entetes={['Date', 'Objet', 'Poste', 'Demandeur', 'Bénéficiaire', 'Moyen', 'Montant (FCFA)', 'Statut']} lignes={list.map(x => [x.date, x.objet, poste(x.ligne_budget_id), x.demandeur, x.beneficiaire, x.canal, x.montant, x.statut])} />{w && <Link className="btn primary" href={`${base}?fiche=nouveau`} scroll={false}>+ Nouvelle dépense</Link>}</div></div>
         <Panel>{list.length ? (
           <div className="tw"><table><thead><tr><th>Date</th><th>Objet</th><th>Ligne</th><th>Demandeur</th><th className="num">Montant</th><th>Statut</th><th /></tr></thead>
             <tbody>{list.map(x => {
@@ -99,10 +103,37 @@ export default async function Budget({ params, searchParams }: { params: Promise
     }
     const tr = rows.reduce((t, x) => t + x.rec, 0), td = rows.reduce((t, x) => t + x.dep, 0);
     const prevu = somme(lignes.filter(x => String(x.annee) === annee));
+    // Rapport mensuel : ressources (encaissements) et emplois (dépenses validées ou payées) du mois choisi.
+    const mois = /^\d{4}-\d{2}$/.test(sp.mois ?? '') ? sp.mois! : auj.slice(0, 7);
+    const recM = recettes.filter(x => x.date.startsWith(mois)), depM = depenses.filter(x => x.date.startsWith(mois) && engagee(x));
+    const grouper = <T,>(l: T[], cle: (x: T) => string, montant: (x: T) => number) => {
+      const g: Record<string, [number, number]> = {};
+      for (const x of l) { const k = cle(x); g[k] = [(g[k]?.[0] ?? 0) + 1, (g[k]?.[1] ?? 0) + montant(x)]; }
+      return Object.entries(g).sort((a, b) => b[1][1] - a[1][1]).map(([k, [nb, m]]) => [k, String(nb), money(m)]);
+    };
+    const nomFonds = (id: string) => ((fo ?? []) as { id: string; nom: string }[]).find(x => x.id === id)?.nom ?? '—';
+    const rapport: Rapport = {
+      titre: 'Rapport financier mensuel', periode: frMonth(mois), genere: `Établi le ${frDate(auj)}`, a: `${mois}-01`, b: `${mois}-${new Date(Number(mois.slice(0, 4)), Number(mois.slice(5)), 0).getDate()}`,
+      secs: [{ t: 'Synthèse du mois', kpis: [['Ressources (encaissements)', money(somme(recM))], ['Emplois (dépenses validées ou payées)', money(somme(depM))], ['Solde du mois', money(somme(recM) - somme(depM))]],
+        tables: [
+          { t: 'Ressources par fonds', head: ['Fonds', 'Opérations', 'Montant'], rows: grouper(recM, x => nomFonds(x.fonds_id), x => x.montant) },
+          { t: 'Ressources par moyen de paiement', head: ['Moyen', 'Opérations', 'Montant'], rows: grouper(recM, x => x.canal, x => x.montant) },
+          { t: 'Emplois par poste budgétaire', head: ['Poste', 'Opérations', 'Montant'], rows: grouper(depM, x => poste(x.ligne_budget_id), x => x.montant) },
+          { t: 'Détail des dépenses', head: ['Date', 'Objet', 'Bénéficiaire', 'Montant'], rows: depM.map(x => [frDate(x.date), x.objet, x.beneficiaire ?? '—', money(x.montant)]) },
+        ] }],
+    };
     corps = (
       <>
         {!s.droits.dons && <div className="banner info">Les recettes ne s&apos;affichent qu&apos;aux comptes qui ont accès aux dîmes et offrandes.</div>}
         <Kpis items={[['Recettes ' + annee, money(tr)], ['Dépenses ' + annee, money(td)], ['Solde', money(tr - td)], ['Budget prévu', prevu ? money(prevu) : '—', prevu ? Math.round(td / prevu * 100) + ' % consommé' : '']]} />
+        <Panel titre="Rapport mensuel">
+          <form className="actions" style={{ gap: 10, padding: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+            <label>Mois <input type="month" name="mois" defaultValue={mois} /></label>
+            <button className="btn" type="submit">Afficher</button>
+            <span className="muted">{frMonth(mois)} : {money(somme(recM))} encaissés, {money(somme(depM))} dépensés.</span>
+            <BoutonPdf rapport={rapport} />
+          </form>
+        </Panel>
         <Panel titre="Recettes et dépenses par mois">
           <div className="tw"><table><thead><tr><th>Mois</th><th className="num">Recettes</th><th className="num">Dépenses</th><th className="num">Solde</th></tr></thead>
             <tbody>{[...rows].reverse().map(x => (

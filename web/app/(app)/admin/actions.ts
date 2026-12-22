@@ -132,3 +132,19 @@ export async function enregistrerDroits(droits: Record<string, Record<string, 'r
   revalidatePath('/', 'layout');
   return { ok: true };
 }
+
+/** Téléphone perdu : l'administration retire la double authentification d'un compte (clé secrète, après vérification du droit). */
+export async function retirerDoubleAuth(id: string): Promise<Resultat> {
+  const s = await getSession();
+  if (!s || s.droits.admin !== 'w') return { erreur: "Vous n'avez pas le droit de faire cette action." };
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { erreur: messageCreationCompte(null, false) };
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: id });
+  if (error) return { erreur: 'Opération impossible, réessayez.' };
+  for (const f of data?.factors ?? []) {
+    const { error: e } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: id });
+    if (e) return { erreur: 'Opération impossible, réessayez.' };
+  }
+  revalidatePath('/admin/utilisateurs');
+  return { ok: true };
+}

@@ -5,6 +5,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { createHmac } from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -88,6 +89,36 @@ try {
   await Promise.all([page.waitForURL(BASE + '/admin/roles'), page.getByRole('button', { name: 'Confirmer la suppression' }).click()]);
   const { count: resteChorale } = await admin.from('role').select('code', { count: 'exact', head: true }).eq('code', 'chorale_e2e');
   assert.equal(resteChorale, 0, 'le rôle a été supprimé');
+
+  etape("itérations 1 à 3 : import de 2 fidèles (1 doublon ignoré), matricule, pointage par QR");
+  await page.goto(BASE + '/fideles/import');
+  await page.fill('textarea', 'Nom\tPrénoms\tTéléphone\nImportE2E\tAwa\t0707000001\nImportE2E\tAwa\t\nImportE2E\tBen\t');
+  await page.getByRole('button', { name: 'Importer 2 fiches' }).click();
+  await page.getByText('2 fiche(s) créée(s).').waitFor({ timeout: 10000 });
+  const { data: imp } = await admin.from('fidele').select('id, matricule, origine').eq('nom', 'ImportE2E').order('prenoms');
+  assert.equal(imp?.length, 2); assert.match(imp[0].matricule, /^EMCV-\d{5}$/); assert.equal(imp[0].origine, 'Import');
+  await page.goto(BASE + '/fideles/liste?fiche=' + imp[0].id);
+  await page.getByRole('button', { name: 'Carte de membre (PDF)' }).waitFor();
+  await page.goto(BASE + '/culte/presence');
+  await page.fill('input[placeholder^="Matricule"]', imp[0].matricule.toLowerCase());
+  await page.getByRole('button', { name: 'Pointer' }).click();
+  await page.getByText('ImportE2E Awa : présence enregistrée.').waitFor({ timeout: 10000 });
+  await page.fill('input[placeholder^="Matricule"]', imp[0].matricule);
+  await page.getByRole('button', { name: 'Pointer' }).click();
+  await page.getByText(/déjà pointé/).waitFor({ timeout: 10000 });
+  etape('itération 5 et ponctuelles : exports, rapport mensuel, consentement du nouveau venu, bilan du lundi');
+  await page.goto(BASE + '/dons/encaissements'); await page.getByRole('button', { name: 'Exporter (Excel)' }).waitFor();
+  await page.goto(BASE + '/budget/etats'); await page.getByRole('button', { name: 'Télécharger en PDF' }).waitFor();
+  await page.goto(BASE + '/adnh/nouveaux?nouveau=enregistrer');
+  await page.fill('#f-nom', 'Venu E2E');
+  await page.click('.modal button[type=submit]');
+  await page.getByText(/Cochez la case de consentement/).waitFor({ timeout: 10000 });
+  await page.check('input[name=consentement]');
+  await page.click('.modal button[type=submit]');
+  await page.waitForURL(/nouveau=[0-9a-f-]{36}/, { waitUntil: 'commit', timeout: 10000 });
+  const { data: venu } = await admin.from('nouveau').select('consentement_le').eq('nom', 'Venu E2E').single();
+  assert.ok(venu.consentement_le, 'le consentement est daté');
+  await page.goto(BASE + '/adnh/stats'); await page.getByText(/Bilan du lundi/).waitFor();
 
   etape("lot 2 : saisie d'un comptage au jour de culte");
   await page.goto(BASE + '/culte/comptage?fiche=nouveau');
@@ -252,6 +283,31 @@ try {
   await page.getByText('Former 8 opérateurs caméra').first().waitFor();
   assert.equal(await page.getByText('Deux nouveaux chants par mois').count(), 0);
   assert.equal(await page.getByRole('link', { name: '+ Fixer un objectif' }).count(), 0);
+
+  etape('itération 4 : double authentification activée, code exigé à la connexion, base fermée sans code');
+  // Code TOTP (RFC 6238) calculé comme le fait une application d'authentification.
+  const totp = secret => {
+    const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = '';
+    for (const ch of secret.replace(/=+$/, '')) bits += alpha.indexOf(ch).toString(2).padStart(5, '0');
+    const cle = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
+    const compteur = Buffer.alloc(8); compteur.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const h = createHmac('sha1', cle).update(compteur).digest(); const o = h[19] & 15;
+    return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
+  };
+  await page.goto(BASE + '/profil');
+  await page.getByRole('button', { name: 'Activer la double authentification' }).click();
+  const secret = (await page.locator('.mono').filter({ hasText: /^[A-Z2-7]{16,}$/ }).first().textContent()).trim();
+  await page.fill('#code-2fa', totp(secret));
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+  await page.getByText('Activée').waitFor({ timeout: 10000 });
+  await page.context().clearCookies();
+  await page.goto(BASE + '/connexion');
+  await page.fill('#email', 'respdep@e2e.local'); await page.fill('#password', mdpDep);
+  await Promise.all([page.waitForURL(BASE + '/connexion/code'), page.click('button[type=submit]')]);
+  await page.fill('#code', '000000'); await page.click('button[type=submit]');
+  await page.getByText(/Code incorrect/).waitFor({ timeout: 10000 });
+  await page.fill('#code', totp(secret));
+  await Promise.all([page.waitForURL(BASE + '/'), page.click('button[type=submit]')]);
 
   console.log('\nParcours complet : OK');
 } finally {

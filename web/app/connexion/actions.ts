@@ -24,3 +24,16 @@ export async function seDeconnecter() {
   await supabase.auth.signOut();
   redirect('/connexion');
 }
+
+/** Deuxième étape de la connexion : code à 6 chiffres de l'application d'authentification. */
+export async function verifierCode(_: EtatConnexion, form: FormData): Promise<EtatConnexion> {
+  const code = String(form.get('code') ?? '').replace(/\s/g, '');
+  if (!/^\d{6}$/.test(code)) return { erreur: 'Saisissez les 6 chiffres du code.' };
+  const supabase = await createClient();
+  const { data: f } = await supabase.auth.mfa.listFactors();
+  const facteur = f?.totp.find(x => x.status === 'verified');
+  if (!facteur) redirect('/');
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: facteur.id, code });
+  if (error) return { erreur: 'Code incorrect ou expiré : réessayez avec le code affiché maintenant.' };
+  redirect('/');
+}

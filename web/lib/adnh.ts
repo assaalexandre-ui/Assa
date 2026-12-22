@@ -14,3 +14,11 @@ export function statsParMois(nouveaux: { date_venue: string; statut: string; app
   }
   return [...m.values()].map(l => ({ ...l, taux: Math.round((l.integres / l.venus) * 100) })).sort((a, b) => b.mois.localeCompare(a.mois));
 }
+
+/** Semaine écoulée (lundi → dimanche) avant la semaine du jour donné : base du bilan ADNH du lundi. */
+export function semaineEcoulee(jour: string): [string, string] {
+  const d = new Date(jour + 'T12:00:00Z');
+  const lundi = new Date(d); lundi.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - 7);
+  const dimanche = new Date(lundi); dimanche.setUTCDate(lundi.getUTCDate() + 6);
+  return [lundi.toISOString().slice(0, 10), dimanche.toISOString().slice(0, 10)];
+}

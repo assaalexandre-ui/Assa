@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { conflits } from '@/lib/conflits';
 import { PageHead } from '@/components/PageHead';
 import { Modal } from '@/components/Modal';
 import { FicheForm } from '@/components/FicheForm';
@@ -85,6 +86,14 @@ export default async function Programmation({ params, searchParams }: { params: 
     corps = (
       <>
         {!avenir && <p className="lead" style={{ margin: 0 }}>Activités passées. Ouvrez une activité pour noter son bilan.</p>}
+        {avenir && (() => {
+          const c = conflits(activites.filter(x => fin(x) >= auj));
+          return c.length > 0 && (
+            <div className="banner warn" role="status"><b>Conflits d&apos;horaires possibles</b> (même lieu, mêmes dates, même heure ou heure non précisée) :
+              <ul style={{ margin: '6px 0 0' }}>{c.map(([a, b]) => <li key={a.id + b.id}>{a.titre} et {b.titre}, le {frDate(a.date > b.date ? a.date : b.date)}</li>)}</ul>
+            </div>
+          );
+        })()}
         <div className="toolbar"><SearchBox q={sp.q} placeholder="Rechercher une activité" /><div className="actions">{avenir && ajouter}</div></div>
         <Panel>{rows.length ? tableActivites(rows, !avenir) : <Empty titre={avenir ? 'Aucune activité à venir' : 'Aucune activité passée'} texte={avenir && w ? 'Programmez une activité avec le bouton ci-dessus.' : 'Les activités apparaîtront ici.'} />}</Panel>
       </>

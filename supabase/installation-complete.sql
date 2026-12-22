@@ -2388,6 +2388,132 @@ end $$;
 grant execute on function enregistrer_droits(jsonb) to authenticated;
 
 
+-- ===== 20261222000001_matricule_presence.sql =====
+-- Itérations 2 et 3 (22 déc. 2026) : matricule des fidèles (carte de membre) et présences au culte par QR.
+
+-- Matricule unique EMCV-00001, attribué à la création et rétroactivement aux fiches existantes.
+create sequence fidele_matricule_seq;
+alter table fidele add column matricule text unique;
+update fidele f set matricule = 'EMCV-' || lpad(nextval('fidele_matricule_seq')::text, 5, '0')
+from (select id from fidele order by cree_le, id) o where o.id = f.id;
+
+create function fidele_matricule() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then
+    new.matricule := 'EMCV-' || lpad(nextval('fidele_matricule_seq')::text, 5, '0');
+  else
+    new.matricule := old.matricule; -- le matricule ne change jamais
+  end if;
+  return new;
+end $$;
+create trigger fidele_matricule before insert or update on fidele for each row execute function fidele_matricule();
+
+-- Présence d'un fidèle à un culte (une seule fois par culte).
+create table presence_culte (
+  id uuid primary key default gen_random_uuid(),
+  eglise_id uuid not null default mon_eglise() references eglise(id),
+  date date not null,
+  culte text not null check (culte in ('Culte du dimanche – 1er service', 'Culte du dimanche – 2e service', 'Culte de semaine', 'Veillée', 'Autre')),
+  fidele_id uuid not null references fidele(id) on delete cascade,
+  cree_le timestamptz not null default now(),
+  maj_par uuid default auth.uid(),
+  unique (date, culte, fidele_id)
+);
+create index presence_culte_fidele_idx on presence_culte(fidele_id, date desc);
+alter table presence_culte enable row level security;
+-- Lecture : l'équipe du culte, ou toute personne qui voit la fiche du fidèle (le berger voit ainsi ses brebis).
+create policy lecture on presence_culte for select to authenticated
+  using (eglise_id = mon_eglise() and (peut('culte', 'r') or exists (select 1 from fidele f where f.id = fidele_id)));
+create policy suppression on presence_culte for delete to authenticated
+  using (eglise_id = mon_eglise() and peut('culte', 'w'));
+
+-- Pointage par matricule (carte scannée ou saisie). L'accueil n'a pas forcément accès au fichier des fidèles :
+-- la fonction ne renvoie que le nom de la personne pointée.
+create function pointer_presence(p_matricule text, p_date date, p_culte text) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_nom text;
+begin
+  if not peut('culte', 'w') then raise exception 'Vous n''avez pas le droit de pointer les présences.'; end if;
+  select id, trim(nom || ' ' || coalesce(prenoms, '')) into v_id, v_nom
+  from fidele where eglise_id = mon_eglise() and matricule = upper(trim(p_matricule));
+  if v_id is null then raise exception 'Matricule inconnu : %.', p_matricule; end if;
+  insert into presence_culte (eglise_id, date, culte, fidele_id) values (mon_eglise(), p_date, p_culte, v_id);
+  return v_nom;
+exception when unique_violation then
+  raise exception '% est déjà pointé(e) pour ce culte.', v_nom;
+end $$;
+
+-- Liste des présents d'un culte (noms seulement) pour l'écran de pointage.
+create function presents_culte(p_date date, p_culte text) returns table (id uuid, nom text, matricule text, quand timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.id, trim(f.nom || ' ' || coalesce(f.prenoms, '')), f.matricule, p.cree_le
+  from presence_culte p join fidele f on f.id = p.fidele_id
+  where peut('culte', 'r') and p.eglise_id = mon_eglise() and p.date = p_date and p.culte = p_culte
+  order by p.cree_le desc
+$$;
+revoke execute on function pointer_presence(text, date, text), presents_culte(date, text) from anon, public;
+grant execute on function pointer_presence(text, date, text), presents_culte(date, text) to authenticated;
+
+
+-- ===== 20261222000002_double_auth.sql =====
+-- Itération 4 (22 déc. 2026) : double authentification (code à 6 chiffres d'une application).
+-- Dès qu'une personne a activé la double authentification, la base lui refuse tout droit
+-- tant que sa session n'a pas été confirmée par le code (niveau aal2 dans le jeton).
+create or replace function peut(p_menu text, p_acces text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select case when p_acces = 'r' then true else rm.acces = 'w' end
+    from profil p join role_menu rm on rm.role_code = p.role_code and rm.menu = p_menu
+    where p.id = auth.uid() and p.actif
+  ), false)
+  and (coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+       or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified'))
+$$;
+
+-- Pour l'administration : qui a activé la double authentification (sans aucun secret).
+create function comptes_double_auth() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select distinct f.user_id from auth.mfa_factors f where f.status = 'verified' and peut('admin', 'r')
+$$;
+revoke execute on function comptes_double_auth() from anon, public;
+grant execute on function comptes_double_auth() to authenticated;
+
+
+-- ===== 20261222000003_ponctuelles.sql =====
+-- Améliorations ponctuelles (22 déc. 2026).
+
+-- Consentement du nouveau venu (loi n° 2013-450) : date à laquelle la personne a accepté l'enregistrement de ses données.
+alter table nouveau add column consentement_le timestamptz;
+
+-- Témoignages : un témoignage n'est lu hors de l'équipe de prière qu'après validation par cette équipe.
+alter table priere add column temoignage_valide boolean not null default false;
+
+create function priere_temoignage() returns trigger language plpgsql as $$
+begin
+  if new.temoignage is distinct from old.temoignage and not equipe_priere() then
+    new.temoignage_valide := false; -- texte modifié par l'auteur : à revalider
+  elsif new.temoignage_valide is distinct from old.temoignage_valide and not equipe_priere() then
+    raise exception 'Seule l''équipe de prière valide les témoignages.';
+  end if;
+  return new;
+end $$;
+create trigger priere_temoignage before update on priere for each row execute function priere_temoignage();
+
+create function priere_temoignage_ins() returns trigger language plpgsql as $$
+begin
+  if not equipe_priere() then new.temoignage_valide := false; end if;
+  return new;
+end $$;
+create trigger priere_temoignage_ins before insert on priere for each row execute function priere_temoignage_ins();
+
+-- Une requête exaucée dont le témoignage n'est pas validé reste visible de l'équipe et de son auteur seulement.
+drop policy lecture on priere;
+create policy lecture on priere for select to authenticated
+  using (eglise_id = mon_eglise() and peut('priere', 'r')
+         and (equipe_priere() or auteur_id = auth.uid()
+              or (visibilite = 'Publique' and (temoignage is null or temoignage_valide))));
+
+
 -- ===== seed.sql (données FICTIVES) =====
 -- Données FICTIVES de test, générées par scripts/seed.mjs. Ne pas y saisir de vraies personnes.
 

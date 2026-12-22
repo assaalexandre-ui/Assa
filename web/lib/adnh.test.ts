@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { statsParMois } from './adnh';
+import { semaineEcoulee, statsParMois } from './adnh';
 
 describe('statsParMois', () => {
   it('regroupe par mois, du plus récent au plus ancien', () => {
@@ -17,4 +17,9 @@ describe('statsParMois', () => {
   it('renvoie une liste vide sans données', () => {
     expect(statsParMois([])).toEqual([]);
   });
+});
+
+it('semaine écoulée : du lundi au dimanche précédents', () => {
+  expect(semaineEcoulee('2026-12-21')).toEqual(['2026-12-14', '2026-12-20']); // lundi
+  expect(semaineEcoulee('2026-12-27')).toEqual(['2026-12-14', '2026-12-20']); // dimanche
 });

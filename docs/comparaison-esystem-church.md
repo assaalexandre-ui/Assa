@@ -8,16 +8,16 @@ Bergers, GC, ADNH, Cellules, Formations, Réunions, Objectifs/Projets/Recommanda
 ## Ordre des itérations
 | # | Itération | État |
 |---|---|---|
-| 1 | Import des fidèles (CSV/XLSX, aperçu des erreurs et doublons) | à faire |
-| 2 | Fiche fidèle complète (photo, matricule, départements en pastilles, filtres, historique) + carte de membre avec QR | à faire |
-| 3 | Présence par QR au culte (QR renouvelé toutes les 30 s, doublon refusé), reliée au comptage et aux absences des bergers | à faire |
-| 4 | Sécurité : double authentification, sauvegarde chiffrée, périmètres par responsable | à faire |
-| 5 | Finances : reçus, pièces justificatives, exports PDF/Excel, rapport mensuel (modèle SYCEBNL) | à faire |
+| 1 | Import des fidèles (CSV ou copier-coller depuis Excel, aperçu des erreurs et doublons) | fait le 22 déc. |
+| 2 | Fiche fidèle complète (matricule, départements en pastilles, filtres, historique) + carte de membre avec QR | fait le 22 déc. (photo : plus tard, stockage) |
+| 3 | Présence par QR au culte : l'accueil scanne la carte de membre (doublon refusé), total à côté du comptage, dernières présences sur la fiche (visibles du berger) | fait le 22 déc. (QR renouvelé toutes les 30 s : avec l'espace fidèle) |
+| 4 | Sécurité : double authentification, sauvegarde chiffrée, périmètres par responsable | double authentification faite le 22 déc. ; sauvegarde : plus tard |
+| 5 | Finances : reçus, pièces justificatives, exports PDF/Excel, rapport mensuel (modèle SYCEBNL) | reçus, exports Excel et rapport mensuel faits le 22 déc. ; pièces justificatives (stockage) et plan comptable SYCEBNL : plus tard |
 | 6 | Espace fidèle : application téléphone, notifications, rendez-vous demandés par le fidèle | à faire |
 | 7 | Enseignements et médias, puis personnel et paie | à faire |
 | 8 | Plus tard : projection hors ligne, paiements en ligne, transferts entre églises | plus tard |
 
-Améliorations ponctuelles relevées : consentement avant enregistrement d'un nouveau venu, bilan ADNH du lundi, validation des témoignages avant publication, conflits d'horaires en Programmation, lien de réinitialisation d'une heure.
+Améliorations ponctuelles relevées : consentement avant enregistrement d'un nouveau venu, bilan ADNH du lundi, validation des témoignages avant publication, conflits d'horaires en Programmation (les quatre faits le 22 déc.), lien de réinitialisation d'une heure (sans objet : l'administration génère un nouveau mot de passe).
 
 Ne pas copier : paliers de prix, stockage, abonnements.
 

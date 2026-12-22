@@ -106,6 +106,19 @@ try {
   await page.fill('input[placeholder^="Matricule"]', imp[0].matricule);
   await page.getByRole('button', { name: 'Pointer' }).click();
   await page.getByText(/déjà pointé/).waitFor({ timeout: 10000 });
+  etape('itération 5 et ponctuelles : exports, rapport mensuel, consentement du nouveau venu, bilan du lundi');
+  await page.goto(BASE + '/dons/encaissements'); await page.getByRole('button', { name: 'Exporter (Excel)' }).waitFor();
+  await page.goto(BASE + '/budget/etats'); await page.getByRole('button', { name: 'Télécharger en PDF' }).waitFor();
+  await page.goto(BASE + '/adnh/nouveaux?nouveau=enregistrer');
+  await page.fill('#f-nom', 'Venu E2E');
+  await page.click('.modal button[type=submit]');
+  await page.getByText(/Cochez la case de consentement/).waitFor({ timeout: 10000 });
+  await page.check('input[name=consentement]');
+  await page.click('.modal button[type=submit]');
+  await page.waitForURL(/nouveau=[0-9a-f-]{36}/, { waitUntil: 'commit', timeout: 10000 });
+  const { data: venu } = await admin.from('nouveau').select('consentement_le').eq('nom', 'Venu E2E').single();
+  assert.ok(venu.consentement_le, 'le consentement est daté');
+  await page.goto(BASE + '/adnh/stats'); await page.getByText(/Bilan du lundi/).waitFor();
 
   etape("lot 2 : saisie d'un comptage au jour de culte");
   await page.goto(BASE + '/culte/comptage?fiche=nouveau');

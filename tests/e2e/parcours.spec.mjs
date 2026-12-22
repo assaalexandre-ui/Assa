@@ -19,7 +19,7 @@ const admin = createClient(URL_SB, SECRET, { auth: { persistSession: false } });
 
 async function nettoyer() {
   const { data } = await admin.auth.admin.listUsers({ perPage: 200 });
-  for (const u of data.users.filter(u => u.email?.endsWith('@e2e.local'))) await admin.auth.admin.deleteUser(u.id);
+  for (const u of data.users.filter(u => (u.email?.endsWith('@e2e.local') || u.email?.endsWith('@fideles.emcv.local')))) await admin.auth.admin.deleteUser(u.id);
 }
 
 const etape = (t) => console.log('•', t);
@@ -51,7 +51,7 @@ try {
   etape('mauvais mot de passe refusé');
   await page.fill('#email', 'admin@e2e.local'); await page.fill('#password', 'faux-mot-de-passe');
   await page.click('button[type=submit]');
-  await page.getByText('Email ou mot de passe incorrect.').waitFor();
+  await page.getByText('Identifiant ou mot de passe incorrect.').waitFor();
 
   etape('connexion administrateur');
   await connexion('admin@e2e.local', mdpAdmin);
@@ -106,6 +106,24 @@ try {
   await page.fill('input[placeholder^="Matricule"]', imp[0].matricule);
   await page.getByRole('button', { name: 'Pointer' }).click();
   await page.getByText(/déjà pointé/).waitFor({ timeout: 10000 });
+  etape("itération 6 : invitation d'un fidèle, création de son compte, carte QR, connexion par matricule");
+  await page.goto(BASE + '/fideles/liste?fiche=' + imp[1].id);
+  await page.getByRole('button', { name: 'Inviter dans l’espace fidèle' }).click();
+  const wa = await page.getByRole('link', { name: 'Envoyer par WhatsApp' }).getAttribute('href', { timeout: 10000 });
+  const lien = decodeURIComponent(wa).match(/https?:\/\/\S+\/connexion\/invitation\/[0-9a-f]{36}/)?.[0];
+  assert.ok(lien, "le message WhatsApp contient le lien d'invitation");
+  const ctxF = await browser.newContext(); const pf = await ctxF.newPage();
+  await pf.goto(lien.replace(/^https?:\/\/[^/]+/, BASE));
+  await pf.getByText(imp[1].matricule).waitFor();
+  await pf.fill('#mdp', 'fidele-e2e-123'); await pf.fill('#confirmation', 'fidele-e2e-123');
+  await Promise.all([pf.waitForURL(BASE + '/ma-carte', { timeout: 15000 }), pf.getByRole('button', { name: 'Créer mon compte' }).click()]);
+  await pf.getByAltText(/QR code de la carte/).waitFor({ timeout: 10000 });
+  assert.deepEqual(await pf.$$eval('aside nav a.nb[href^="/"]', as => as.map(a => a.textContent.trim())), ['Accueil', 'Programmation', 'Requêtes de prière', 'Communication'], 'le fidèle ne voit que ses menus');
+  await pf.goto(lien.replace(/^https?:\/\/[^/]+/, BASE)); await pf.getByText(/plus valable/).waitFor();
+  await ctxF.clearCookies(); await pf.goto(BASE + '/connexion');
+  await pf.fill('#email', imp[1].matricule); await pf.fill('#password', 'fidele-e2e-123');
+  await Promise.all([pf.waitForURL(BASE + '/'), pf.click('button[type=submit]')]);
+  await ctxF.close();
   etape('itération 5 et ponctuelles : exports, rapport mensuel, consentement du nouveau venu, bilan du lundi');
   await page.goto(BASE + '/dons/encaissements'); await page.getByRole('button', { name: 'Exporter (Excel)' }).waitFor();
   await page.goto(BASE + '/budget/etats'); await page.getByRole('button', { name: 'Télécharger en PDF' }).waitFor();

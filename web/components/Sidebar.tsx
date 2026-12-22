@@ -7,10 +7,10 @@ import { Logo } from './Logo';
 import { ChoixTheme } from './ChoixTheme';
 import { seDeconnecter } from '@/app/connexion/actions';
 
-type Props = { menus: MenuId[]; nom: string; role: string };
+type Props = { menus: MenuId[]; nom: string; role: string; carte?: boolean };
 
 /** Menu en liste (style Synthex) : les menus autorisés, sans regroupement ; la flèche déplie les sous-menus. */
-export function Sidebar({ menus, nom, role }: Props) {
+export function Sidebar({ menus, nom, role, carte }: Props) {
   const path = usePathname();
   const [ouvert, setOuvert] = useState(false);
   const visibles = MENUS.filter(m => menus.includes(m.id));
@@ -77,6 +77,7 @@ export function Sidebar({ menus, nom, role }: Props) {
             <b>{nom}</b>
             <span>{role}</span>
             <div className="links">
+              {carte && <Link href="/ma-carte">Ma carte</Link>}
               <Link href="/profil">Mon profil</Link>
               <form action={seDeconnecter}><button type="submit">Se déconnecter</button></form>
             </div>

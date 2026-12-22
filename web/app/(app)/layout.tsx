@@ -8,7 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!s) redirect('/connexion');
   return (
     <div className="app">
-      <Sidebar menus={visibleMenus(s.droits).map(m => m.id)} nom={s.profil.nom} role={s.roleLibelle} />
+      <Sidebar menus={visibleMenus(s.droits).map(m => m.id)} nom={s.profil.nom} role={s.roleLibelle} carte={!!s.profil.fidele_id} />
       <main id="main">
         {children}
       </main>

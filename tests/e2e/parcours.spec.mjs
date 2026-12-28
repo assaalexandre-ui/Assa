@@ -42,7 +42,7 @@ try {
     await page.fill('#password', mdp);
     await Promise.all([page.waitForURL(BASE + '/'), page.click('button[type=submit]')]);
   };
-  const menus = () => page.$$eval('aside nav a.nb[href^="/"]', as => as.map(a => a.textContent.trim()));
+  const menus = () => page.$$eval('aside nav a.nb[href^="/"]:not([href^="/guide"])', as => as.map(a => a.textContent.trim()));
 
   etape('sans session, renvoi vers la connexion');
   await page.goto(BASE + '/fideles/liste');
@@ -118,7 +118,7 @@ try {
   await pf.fill('#mdp', 'fidele-e2e-123'); await pf.fill('#confirmation', 'fidele-e2e-123');
   await Promise.all([pf.waitForURL(BASE + '/ma-carte', { timeout: 15000 }), pf.getByRole('button', { name: 'Créer mon compte' }).click()]);
   await pf.getByAltText(/QR code de la carte/).waitFor({ timeout: 10000 });
-  assert.deepEqual(await pf.$$eval('aside nav a.nb[href^="/"]', as => as.map(a => a.textContent.trim())), ['Accueil', 'Programmation', 'Requêtes de prière', 'Communication'], 'le fidèle ne voit que ses menus');
+  assert.deepEqual(await pf.$$eval('aside nav a.nb[href^="/"]:not([href^="/guide"])', as => as.map(a => a.textContent.trim())), ['Accueil', 'Programmation', 'Requêtes de prière', 'Communication'], 'le fidèle ne voit que ses menus');
   await pf.goto(lien.replace(/^https?:\/\/[^/]+/, BASE)); await pf.getByText(/plus valable/).waitFor();
   await ctxF.clearCookies(); await pf.goto(BASE + '/connexion');
   await pf.fill('#email', imp[1].matricule); await pf.fill('#password', 'fidele-e2e-123');

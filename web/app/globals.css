@@ -479,3 +479,80 @@ td.mono{white-space:nowrap}
 .case-droit:disabled .dot.vide{opacity:.2}
 .matrix th[scope=row]{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);white-space:nowrap}
 .matrix th[scope=row],.matrix thead th:first-child{position:sticky;left:0;z-index:1;background:linear-gradient(var(--surface),var(--surface)),var(--bg)}
+
+/* ===== Style « Nuit glossy » (28 déc.) : fond dégradé bleu nuit, barre latérale bleu nuit, cartes blanches brillantes,
+   gros chiffres bleus en tête (inspiration CRM SaaS Dashboard, style seulement). Surcharge le bloc Synthex ci-dessus. ===== */
+:root{
+  --c-ink:#0d1b3e; --c-muted:#5a6788; --c-line:rgba(13,27,62,.1); --c-chip:rgba(37,99,235,.07); --c-chip-on:rgba(37,99,235,.14);
+  --c-surface:linear-gradient(180deg,#ffffff 0%,#f3f6fd 100%); --c-bord:rgba(255,255,255,.95); --c-reflet:#ffffff;
+  --f-ink:#f2f6ff; --f-muted:#b9c6e6;
+  --accent:#2563eb; --accent-ink:#1d4fd8; --accent-soft:rgba(37,99,235,.1); --third:#2563eb; --third-ink:#1d4fd8; --third-soft:rgba(37,99,235,.1);
+  --gold:#f2c14e; --bleu-vif:#2f6bff;
+  --ink:var(--c-ink); --muted:var(--c-muted); --line:var(--c-line); --lead:var(--c-line); --chip:var(--c-chip); --chip-on:var(--c-chip-on);
+  --surface:#ffffff; --tint:#f3f6fd; --bg:#ffffff;
+  --side:linear-gradient(180deg,#0f1f4b 0%,#0a1638 100%); --side-ink:#ffffff; --side-muted:#b4c2e6; --side-on:#2f6bff;
+  --fond:linear-gradient(155deg,#0c1a42 0%,#1a3172 42%,#3b5aa6 78%,#5f7bbf 100%);
+  --ombre-carte:0 1px 0 var(--c-reflet) inset,0 24px 48px -26px rgba(3,10,35,.7),0 2px 6px -2px rgba(3,10,35,.25);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --c-ink:#eaf0ff; --c-muted:#9fb0d6; --c-line:rgba(255,255,255,.1); --c-chip:rgba(255,255,255,.07); --c-chip-on:rgba(255,255,255,.13);
+  --c-surface:linear-gradient(180deg,#1c2b56 0%,#131f42 100%); --c-bord:rgba(255,255,255,.08); --c-reflet:rgba(255,255,255,.1);
+  --accent:#6f9bff; --accent-ink:#9dbcff; --accent-soft:rgba(111,155,255,.14); --third:#6f9bff; --third-ink:#9dbcff; --third-soft:rgba(111,155,255,.14);
+  --surface:#16234a; --tint:#1a2852; --bg:#0b1430;
+  --fond:linear-gradient(155deg,#050b20 0%,#0c1838 50%,#18295a 100%); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --c-ink:#eaf0ff; --c-muted:#9fb0d6; --c-line:rgba(255,255,255,.1); --c-chip:rgba(255,255,255,.07); --c-chip-on:rgba(255,255,255,.13);
+  --c-surface:linear-gradient(180deg,#1c2b56 0%,#131f42 100%); --c-bord:rgba(255,255,255,.08); --c-reflet:rgba(255,255,255,.1);
+  --accent:#6f9bff; --accent-ink:#9dbcff; --accent-soft:rgba(111,155,255,.14); --third:#6f9bff; --third-ink:#9dbcff; --third-soft:rgba(111,155,255,.14);
+  --surface:#16234a; --tint:#1a2852; --bg:#0b1430;
+  --fond:linear-gradient(155deg,#050b20 0%,#0c1838 50%,#18295a 100%); color-scheme:dark}
+body{background:var(--fond) fixed,#0c1a42}
+/* Texte posé directement sur le fond bleu nuit : clair. Les cartes remettent leurs propres couleurs. */
+main,.topbar{--ink:var(--f-ink); --muted:var(--f-muted); --line:rgba(255,255,255,.16); --chip:rgba(255,255,255,.12); --chip-on:rgba(255,255,255,.22); color:var(--ink)}
+.panel,.card,.kpis,.kpi,.modal,.report,.gate,.overlay{--ink:var(--c-ink); --muted:var(--c-muted); --line:var(--c-line); --lead:var(--c-line); --chip:var(--c-chip); --chip-on:var(--c-chip-on); color:var(--ink)}
+.overlay{color:inherit}
+.panel,.card,.modal,.gate,.report{background:var(--c-surface);backdrop-filter:none;border:1px solid var(--c-bord);border-radius:24px;box-shadow:var(--ombre-carte)}
+.panel>header{border-radius:24px 24px 0 0}
+.card:hover{background:var(--c-surface);border-color:var(--accent);transform:translateY(-1px)}
+/* Barre latérale bleu nuit, boutons de menu en relief brillant, menu actif bleu vif */
+aside{--ink:#ffffff; --muted:var(--side-muted); --line:rgba(255,255,255,.1); --chip:rgba(255,255,255,.08); --chip-on:rgba(255,255,255,.14);
+  --b3-haut:rgba(255,255,255,.12); --b3-bas:rgba(255,255,255,.03); --b3-bord:rgba(255,255,255,.08); --b3-reflet:rgba(255,255,255,.16); --b3-ombre:rgba(0,0,0,.45);
+  background:var(--side);backdrop-filter:none;border:1px solid rgba(255,255,255,.08);color:var(--side-ink);box-shadow:0 24px 50px -24px rgba(0,0,0,.6)}
+nav.liste a.nb,nav.liste .fleche,nav.liste .subs a{color:var(--side-muted)}
+nav.liste a.nb:hover,nav.liste .subs a:hover,nav.liste .subs a.on{color:#fff}
+nav.liste .ligne.on>.tete{background:linear-gradient(180deg,#5b8cff 0%,#2f6bff 55%,#1f55e0 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 18px -8px rgba(47,107,255,.8)}
+nav.liste .ligne.on a.nb,nav.liste .ligne.on .fleche{color:#fff}
+aside .me .avatar{background:linear-gradient(180deg,#ffd66b,#f2b51e);color:#0d1b3e}
+.theme{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+.theme button[aria-pressed="true"]{background:#fff;color:#0d1b3e}
+@media (max-width:900px){aside{background:var(--side)}}
+/* Rangée de chiffres : tuiles séparées, gros chiffre bleu centré, libellé dessous */
+.kpis{background:none;border:0;box-shadow:none;backdrop-filter:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.kpi{border:1px solid var(--c-bord);border-radius:20px;background:var(--c-surface);box-shadow:var(--ombre-carte);padding:22px 16px 18px;justify-content:center;text-align:center}
+.kpi .kt{align-items:center;gap:2px}
+.kpi .kt strong{order:-1;font-size:clamp(34px,4.4vw,48px);line-height:1;font-weight:600;color:var(--accent);letter-spacing:-.03em}
+.kpi .kt span{font-size:15px;color:var(--ink);font-weight:600}
+.kpi .kt em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.modal .kpi{box-shadow:none}
+/* Boutons et onglets */
+.btn.primary,a.btn.primary{background:linear-gradient(180deg,#4f84ff,#2563eb);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -6px rgba(37,99,235,.7)}
+.tabs a{background:rgba(255,255,255,.12);color:var(--f-muted)}
+.tabs a:hover{background:rgba(255,255,255,.22);color:#fff}
+.tabs a.on,.tabs.vie a.on{background:#fff;color:#0d1b3e;box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
+.panel .link,.card .link{color:var(--accent)}
+.banner.info{background:rgba(255,255,255,.14);color:#fff}
+/* Accueil : liste « nouveaux à appeler » avec initiales, gros chiffre en tête */
+.compte-grand{font-size:44px;font-weight:600;line-height:1;text-align:center;color:var(--ink);margin:4px 0 14px;font-family:var(--f-disp)}
+.personnes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.personnes li a{display:flex;align-items:center;gap:12px;padding:9px 0;text-decoration:none;color:inherit;border-bottom:1px solid var(--line)}
+.personnes li:last-child a{border-bottom:0}
+.personnes .ini{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(180deg,#5b8cff,#2563eb)}
+.personnes b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.personnes span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+/* Champs posés sur le fond bleu nuit (recherche, filtres) : pilules claires et brillantes */
+main .search,main .sel,main .toolbar select{background:var(--c-surface);color:var(--c-ink);border:1px solid var(--c-bord);border-radius:999px;min-height:42px;padding:8px 16px;box-shadow:var(--ombre-carte)}
+main .search::placeholder{color:var(--c-muted)}
+.panel .search,.panel .sel,.modal .search,.modal .sel,.panel .toolbar select{box-shadow:none}
+.topbar .menu-btn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px}
+@media (max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .kpi{padding:16px 10px 14px} .kpi .kt strong{font-size:32px} .kpi .kt span{font-size:13.5px}}

@@ -3,7 +3,7 @@ import { LEADS, menu, sousMenus, type MenuId } from '@/lib/menus';
 import { getSession } from '@/lib/session';
 
 /** En-tête d'un menu : fil, titre, introduction et onglets des sous-menus. */
-export async function PageHead({ id, sous }: { id: MenuId; sous?: string }) {
+export async function PageHead({ id, sous, titre }: { id: MenuId; sous?: string; titre?: string }) {
   const m = menu(id)!;
   const s = await getSession();
   const subs = s ? sousMenus(m, s.droits) : m.subs;
@@ -11,7 +11,7 @@ export async function PageHead({ id, sous }: { id: MenuId; sous?: string }) {
     <>
       <div className="head"><div>
         <div className="crumb">{m.section || 'EMCV'}</div>
-        <h1>{m.t}</h1>
+        <h1>{titre ?? m.t}</h1>
         <span className="vitre" aria-hidden="true" />
         <p className="lead">{LEADS[id]}</p>
       </div></div>

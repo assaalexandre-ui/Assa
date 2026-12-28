@@ -80,17 +80,17 @@ export default async function Accueil() {
   const metier = d.fideles || d.adnh || d.bergers || d.admin || d.cellules || d.gc || d.culte || d.formations || d.departements || d.reunions;
   return (
     <>
-      <PageHead id="accueil" />
+      <PageHead id="accueil" titre={`${new Date().getHours() < 13 ? 'Bonjour' : 'Bonsoir'}, ${s.profil.nom.split(' ')[0]}`} />
       {!metier && <div className="banner info">Bienvenue, {s.profil.nom.split(' ')[0]}. Votre accès : {s.roleLibelle}. Pour un accès de responsable, adressez-vous à l&apos;administration de l&apos;église.</div>}
       {k.length > 0 && <Kpis items={k} />}
       <div className="g12">
         {cultes.length > 0 && (
-          <div className={rosace.length > 1 ? 's7' : 's12'}><Panel titre="Présence aux cultes" icone="barres" ton="emeraude" droite={<Link className="link" href="/culte/comptage">Jour de culte</Link>}>
+          <div className={rosace.length > 1 ? 's7' : 's12'}><Panel titre="Présence aux cultes" icone="barres" ton="emeraude" droite={<Link className="link" href="/culte/comptage">Voir plus</Link>}>
             <div className="body"><BarresEmpilees data={cultes} series={['Hommes', 'Femmes', 'Enfants']} /></div>
           </Panel></div>
         )}
         {rosace.length > 1 && (
-          <div className={cultes.length ? 's5' : 's12'}><Panel titre={`Rosace des ${rosace.length} GC`} icone="rosace" ton="amethyste" droite={<Link className="link" href="/gc/presences">Présences</Link>}>
+          <div className={cultes.length ? 's5' : 's12'}><Panel titre={`Rosace des ${rosace.length} GC`} icone="rosace" ton="amethyste" droite={<Link className="link" href="/gc/presences">Voir plus</Link>}>
             <div className="body"><Rosace data={rosace} centre={mesures.length ? Math.round(mesures.reduce((a, v) => a + v, 0) / mesures.length) + ' %' : '—'}
               legende={`Taux de présence au dernier relevé de chaque groupe de communion ; ${rosace.length - mesures.length} groupe(s) sans relevé`} /></div>
           </Panel></div>
@@ -101,7 +101,7 @@ export default async function Accueil() {
           </Panel></div>
         )}
         {d.agenda && (
-          <div className="s4"><Panel titre="À venir" icone="calendrier" ton="rubis" droite={<Link className="link" href="/agenda/calendrier">Programmation</Link>}>
+          <div className="s4"><Panel titre="À venir" icone="calendrier" ton="rubis" droite={<Link className="link" href="/agenda/calendrier">Voir plus</Link>}>
             {activites.length ? (
               <div className="body" style={{ display: 'flex', flexDirection: 'column', paddingTop: 4 }}>{activites.slice(0, 4).map(e => {
                 const [, m, j] = e.date.split('-');
@@ -117,14 +117,14 @@ export default async function Accueil() {
           </Panel></div>
         )}
         {annonces.length > 0 && (
-          <div className="s4"><Panel titre="Annonces" icone="annonce" ton="ambre" droite={d.communication ? <Link className="link" href="/communication/annonces">Toutes</Link> : undefined}>
+          <div className="s4"><Panel titre="Annonces" icone="annonce" ton="ambre" droite={d.communication ? <Link className="link" href="/communication/annonces">Voir plus</Link> : undefined}>
             <div className="body log">{annonces.map(x => (
               <div key={x.id}><b>{x.titre}</b> <span className="muted">· {frDate(x.date)}</span><br /><span style={{ whiteSpace: 'pre-line' }}>{x.texte}</span></div>
             ))}</div>
           </Panel></div>
         )}
         {d.reunions && (
-          <div className="s6"><Panel titre="Tâches du conseil" icone="taches" ton="ciel" droite={<Link className="link" href="/reunions/taches">Toutes les tâches</Link>}>
+          <div className="s6"><Panel titre="Tâches du conseil" icone="taches" ton="ciel" droite={<Link className="link" href="/reunions/taches">Voir plus</Link>}>
             {taches.length ? (
               <div className="tw"><table><thead><tr><th>Tâche</th><th>Responsable</th><th>Échéance</th></tr></thead>
                 <tbody>{taches.slice(0, 6).map(t => <tr key={t.id}><td><Link href={`/reunions/taches?fiche=${t.id}`} style={{ textDecoration: 'none', fontWeight: 600 }}>{t.titre}</Link></td><td>{t.responsable}</td><td>{t.echeance && t.echeance < today() ? <span className="pill b">{frDate(t.echeance)}</span> : frDate(t.echeance)}</td></tr>)}</tbody>
@@ -133,11 +133,15 @@ export default async function Accueil() {
           </Panel></div>
         )}
         {d.adnh && (
-          <div className="s6"><Panel titre="Nouveaux à appeler" icone="telephone" ton="rubis" droite={<Link className="link" href="/adnh/appels">ADNH</Link>}>
+          <div className="s6"><Panel titre="Nouveaux à appeler" icone="telephone" ton="rubis" droite={<Link className="link" href="/adnh/appels">Voir plus</Link>}>
             {aAppeler.length ? (
-              <div className="tw"><table><thead><tr><th>Arrivé le</th><th>Nom</th><th>Contact</th></tr></thead>
-                <tbody>{aAppeler.slice(0, 6).map(n => <tr key={n.id}><td>{frDate(n.date_venue)}</td><td><Link href={`/adnh/appels?nouveau=${n.id}`} style={{ textDecoration: 'none', fontWeight: 600 }}>{n.nom}</Link></td><td className="mono">{n.contact || '—'}</td></tr>)}</tbody>
-              </table></div>
+              <div className="body"><div className="compte-grand">{aAppeler.length}</div>
+                <ul className="personnes">{aAppeler.slice(0, 6).map(n => (
+                  <li key={n.id}><Link href={`/adnh/appels?nouveau=${n.id}`}>
+                    <span className="ini" aria-hidden="true">{n.nom.split(' ').filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase()}</span>
+                    <b>{n.nom}</b><span>{frDate(n.date_venue)}</span>
+                  </Link></li>
+                ))}</ul></div>
             ) : <Empty titre="Aucun nouveau en attente d'appel" texte="Tous les nouveaux enregistrés ont été appelés." />}
           </Panel></div>
         )}
